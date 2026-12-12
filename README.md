@@ -3,6 +3,8 @@
 A free, interactive, static course that takes learners from **graph basics** to **GraphRAG, GNNs and agents with graph memory**.
 Plain HTML, CSS and vanilla JavaScript. No framework, no build step, no backend: it runs anywhere, including GitHub Pages.
 
+**🌐 Live site: [immrm.github.io/graphQuest-KG](https://immrm.github.io/graphQuest-KG/)**
+
 ## What's inside
 
 | # | Module | Hands-on lab |
