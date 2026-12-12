@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>7. Graph Algorithms · Graph Quest</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-root="../" data-module="algorithms">
+<div class="module-layout">
+<aside class="toc"></aside>
+<article>
+  <header class="module-hero">
+    <div class="kicker"></div>
+    <h1>🧮 Graph Algorithms: finding the signal in the web</h1>
+    <p class="lede">Queries answer questions you already know how to ask. Graph algorithms reveal what you didn't know to ask: who is influential, who bridges groups, which clusters exist and what the cheapest route is. They also power GraphRAG's community summaries and GNN features.</p>
+    <ul class="objectives">
+      <li>Run weighted shortest paths with Dijkstra</li>
+      <li>Compare degree, betweenness and PageRank centrality</li>
+      <li>Detect communities and explain modularity</li>
+      <li>Know which algorithm answers which business question</li>
+    </ul>
+  </header>
+
+  <h2>Three families of algorithms</h2>
+  <div class="grid grid-3">
+    <div class="card"><h3 class="mt0">🛤️ Pathfinding</h3><p class="muted">How do I get from A to B? BFS, <dfn>Dijkstra</dfn>, A*, all-pairs, minimum spanning tree. <em>Logistics, routing, multi-hop reasoning.</em></p></div>
+    <div class="card"><h3 class="mt0">⭐ <dfn>Centrality</dfn></h3><p class="muted">Who matters most? Degree, <dfn>betweenness</dfn>, closeness, eigenvector, <dfn>PageRank</dfn>. <em>Influencers, critical infrastructure, key entities.</em></p></div>
+    <div class="card"><h3 class="mt0">🫧 <dfn>Community detection</dfn></h3><p class="muted">Which groups exist? Label propagation, Louvain, <dfn>Leiden</dfn>, connected components. <em>Customer segments, fraud rings, topic clusters.</em></p></div>
+  </div>
+
+  <h2>The algorithm lab</h2>
+  <div class="lab">
+    <div class="lab-head"><span class="tag">LAB</span><h3>Social network analyzer</h3></div>
+    <div class="lab-body">
+      <p class="lab-note">A small network of collaborators. Edge numbers are <em>costs</em> (e.g. hours to get an intro). Pick an algorithm. Node size and color show the result; the ranking table explains it.</p>
+      <div class="btn-row">
+        <button class="btn small" data-algo="degree">📊 Degree</button>
+        <button class="btn small" data-algo="betweenness">🌉 Betweenness</button>
+        <button class="btn small" data-algo="pagerank">⭐ PageRank (animated)</button>
+        <button class="btn small" data-algo="community">🫧 Communities</button>
+        <button class="btn small" data-algo="dijkstra">🛤️ Dijkstra</button>
+        <button class="btn small ghost" id="alReset">↺ Reset</button>
+      </div>
+      <div class="btn-row" id="prCtl" hidden><label>Damping factor d = <b id="dVal">0.85</b> <input type="range" id="damp" min="0.5" max="0.99" step="0.01" value="0.85"></label></div>
+      <div class="btn-row" id="djCtl" hidden><label>From <select id="djFrom"></select></label><label>To <select id="djTo"></select></label><button class="btn small primary" id="djGo">Find cheapest path</button></div>
+      <div class="lab-split">
+        <div id="alGraph" class="graph-box tall"></div>
+        <div>
+          <div class="output" id="alExplain" style="min-height:90px"></div>
+          <div class="output" id="alTable" style="height:300px;max-height:300px;margin-top:.5rem"></div>
+        </div>
+      </div>
+      <div class="challenge" data-ch="al-bridge" data-xp="25"><span class="ico">🏆</span><p><b>Spot the broker:</b> before running anything, <em>click the node</em> you think has the highest betweenness, then press 🌉 Betweenness. Guess right to win.</p></div>
+      <div class="challenge" data-ch="al-pr" data-xp="15"><span class="ico">🏆</span><p><b>Rank the web:</b> run PageRank to convergence.</p></div>
+      <div class="challenge" data-ch="al-path" data-xp="20"><span class="ico">🏆</span><p><b>Cheap beats short:</b> find a Dijkstra route that uses <em>more hops</em> than the fewest-hops route (because it's cheaper).</p></div>
+    </div>
+  </div>
+
+  <h2>How they work (intuitively)</h2>
+  <h3>🛤️ Dijkstra's shortest path</h3>
+  <p>Keep a priority queue of "cheapest known cost to reach each node". Repeatedly pop the cheapest node, finalize it, and relax its edges (if going through it makes a neighbour cheaper, update it). Works for non-negative weights; A* adds a heuristic to aim toward the goal.</p>
+  <h3>🌉 Betweenness centrality</h3>
+  <p>For every pair of nodes, find all shortest paths and give one point (split between ties) to every node in the middle. Brokers that connect otherwise separate groups score highest. Brandes' algorithm computes it in O(V·E). Remove a high-betweenness node and the network fragments: that is why it matters for infrastructure and for spotting key intermediaries in fraud.</p>
+  <h3>⭐ PageRank</h3>
+  <p>Google's original idea: a random surfer follows links; with probability <code>1 − d</code> they teleport to a random page. A node's rank is the long-run fraction of time spent there:</p>
+<pre><code>PR(v) = (1 − d) / N  +  d · Σ  PR(u) / outdeg(u)
+                          u → v</code></pre>
+  <p>Iterate until values stop changing. Being linked by important nodes beats being linked by many unimportant ones. Personalized PageRank (teleport only to seed nodes) is a top-tier retrieval trick in GraphRAG systems like HippoRAG: seed with entities from the question, and the rank spreads to related facts.</p>
+  <h3>🫧 Community detection & <dfn>modularity</dfn></h3>
+  <p>Modularity Q measures how many edges fall inside communities compared with a random graph with the same degrees (Q ranges up to 1; above ~0.3 is usually meaningful structure). <b>Label propagation</b> (used in the lab) starts every node with its own label and repeatedly adopts the most common label among neighbours. <b>Louvain</b> and <b>Leiden</b> greedily merge nodes to maximize modularity; Leiden guarantees well-connected communities and is what Microsoft's GraphRAG uses to build hierarchical community summaries.</p>
+  <div class="callout ai"><span class="callout-title">🤖 Algorithms in AI pipelines</span>
+    <ul style="margin:.3rem 0 0">
+      <li><b>GraphRAG:</b> Leiden communities → LLM summaries per community → "global search" over themes (Module 11).</li>
+      <li><b>Retrieval ranking:</b> Personalized PageRank from query entities ranks which facts to put in the prompt.</li>
+      <li><b>Feature engineering:</b> centrality scores and community IDs are classic features for fraud and churn models, and inputs to GNNs.</li>
+      <li><b>Entity resolution:</b> connected components over "same-as" candidate edges form duplicate clusters (Module 9).</li>
+    </ul></div>
+
+  <h2>Which algorithm for which question?</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Question</th><th>Algorithm</th></tr>
+    <tr><td>Cheapest/fastest route between two points</td><td>Dijkstra, A*</td></tr>
+    <tr><td>Who are the most influential accounts?</td><td>PageRank, eigenvector centrality</td></tr>
+    <tr><td>Which servers/people are single points of failure?</td><td>Betweenness centrality, articulation points</td></tr>
+    <tr><td>Who can spread information fastest?</td><td>Closeness centrality</td></tr>
+    <tr><td>What groups or topics exist?</td><td>Louvain, Leiden, label propagation</td></tr>
+    <tr><td>Which records are the same entity?</td><td>Weakly connected components over match edges</td></tr>
+    <tr><td>What similar items should we recommend?</td><td>Node similarity (Jaccard), random-walk embeddings (node2vec)</td></tr>
+    <tr><td>Which link is likely missing?</td><td>Link prediction: common neighbours, Adamic-Adar, KG embeddings</td></tr>
+  </table></div>
+  <p class="muted">In production you rarely hand-code these: Neo4j Graph Data Science, NetworkX, igraph, cuGraph (GPU) and Spark GraphFrames provide tuned implementations.</p>
+
+  <h2>Quiz: check your knowledge</h2>
+  <div id="quiz"></div>
+</article>
+</div>
+<script src="../assets/js/glossary.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/graphview.js"></script>
+<script src="../assets/js/demos/algorithms.js"></script>
+</body>
+</html>

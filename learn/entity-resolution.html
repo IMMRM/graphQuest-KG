@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>9. Entity Resolution · Graph Quest</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-root="../" data-module="entity-resolution">
+<div class="module-layout">
+<aside class="toc"></aside>
+<article>
+  <header class="module-hero">
+    <div class="kicker"></div>
+    <h1>🪞 Entity Resolution: is "Jon Smith" the same as "Smith, Jonathan"?</h1>
+    <p class="lede">Merge data from three systems (or let an LLM extract from 10,000 documents) and you get the same person, company or drug written ten different ways. Entity resolution decides which records are really one thing. Get it wrong and your graph is either fragmented or fused into nonsense.</p>
+    <ul class="objectives">
+      <li>Explain the ER pipeline: normalize → block → compare → classify → cluster → merge</li>
+      <li>Use string similarity (Jaro-Winkler, Jaccard) and combine signals</li>
+      <li>Measure precision, recall and F1 and tune a threshold</li>
+      <li>Record merges with <code>owl:sameAs</code> and golden records</li>
+    </ul>
+  </header>
+
+  <h2>Why it is hard (and crucial)</h2>
+  <div class="analogy"><div class="emoji">🕵️</div><div><p><b>You are a detective with a pile of witness statements.</b> "A tall man named Jon", "J. Smith from Boston", "Jonathan, works at Acme". Are these one suspect or three? Too eager and you arrest an innocent John Smyth; too cautious and the real culprit slips away as three strangers.</p></div></div>
+  <p><dfn>Entity resolution</dfn> (also deduplication, record linkage, entity matching) is arguably the most important and most underrated step in building a KG. A graph where "OpenAI", "Open AI" and "OpenAI Inc." are three nodes will answer "how many models did OpenAI release?" wrongly, and GraphRAG will retrieve a third of the facts.</p>
+  <div class="pipeline">
+    <div class="step"><b>🧼</b>Normalize</div><div class="step"><b>📦</b><dfn>Blocking</dfn></div><div class="step"><b>⚖️</b>Compare</div><div class="step"><b>🎯</b>Classify</div><div class="step"><b>🫧</b>Cluster</div><div class="step"><b>🧬</b>Merge</div>
+  </div>
+  <ul>
+    <li><b>Normalize:</b> lowercase, strip accents and punctuation, reorder "Last, First", drop suffixes like "Inc.".</li>
+    <li><b>Block:</b> comparing all pairs is O(N²): 1M records means 500 billion comparisons. Blocking only compares records that share a cheap key (same city, same first 3 letters, same LSH bucket of an embedding).</li>
+    <li><b>Compare:</b> compute similarity features: <dfn>Jaro-Winkler</dfn> for names, <dfn>Jaccard</dfn> for token sets, exact match on emails or IDs, embedding cosine similarity, graph context (shared neighbours!).</li>
+    <li><b>Classify:</b> threshold a weighted score, train a classifier (Fellegi-Sunter, gradient boosting), or ask an LLM to judge hard pairs.</li>
+    <li><b>Cluster:</b> matches are pairwise; take connected components (careful: A≈B and B≈C chains can fuse unrelated records).</li>
+    <li><b>Merge:</b> build a golden record and link sources with <dfn>owl:sameAs</dfn> to keep provenance.</li>
+  </ul>
+
+  <h2>The matching lab</h2>
+  <div class="lab">
+    <div class="lab-head"><span class="tag">LAB</span><h3>Dedupe the CRM</h3></div>
+    <div class="lab-body">
+      <p class="lab-note">12 customer records from three systems. Choose a similarity measure and blocking key, then slide the threshold. Edges show pairs scored above the threshold; colors are the resulting clusters. Ground truth is hidden but your <b>precision / recall / F1</b> are computed live.</p>
+      <div class="btn-row">
+        <label>Similarity <select id="erSim"><option value="jw">Jaro-Winkler (name only)</option><option value="jac">Jaccard of name tokens</option><option value="combo">Combined: name + email + city</option></select></label>
+        <label>Blocking <select id="erBlock"><option value="none">none (all pairs)</option><option value="city">same city</option><option value="first">same first letter of name</option><option value="domain">same email domain</option></select></label>
+      </div>
+      <div class="btn-row"><label>Threshold <b id="erTv">0.80</b> <input type="range" id="erT" min="0.3" max="1" step="0.01" value="0.80" style="width:220px"></label>
+        <button class="btn small" id="erMerge">🧬 Merge clusters into golden records</button></div>
+      <div class="stat-row" id="erStats"></div>
+      <div class="lab-split">
+        <div id="erGraph" class="graph-box tall"></div>
+        <div><div class="output" id="erPairs" style="height:470px;max-height:470px"></div></div>
+      </div>
+      <div class="challenge" data-ch="er-jw" data-xp="15"><span class="ico">🏆</span><p><b>Single-signal limits:</b> with <em>Jaro-Winkler (name only)</em>, try to get F1 = 1. You can't! Reach F1 ≥ 0.6 to see roughly the best it can do.</p></div>
+      <div class="challenge" data-ch="er-f1" data-xp="30"><span class="ico">🏆</span><p><b>Perfect match:</b> reach F1 = 1.00 (all duplicates found, no false merges).</p></div>
+      <div class="challenge" data-ch="er-block" data-xp="20"><span class="ico">🏆</span><p><b>Blocking trade-off:</b> find a blocking key that loses a true match (recall drops) even at a perfect threshold.</p></div>
+      <div class="challenge" data-ch="er-merge" data-xp="15"><span class="ico">🏆</span><p><b>Golden records:</b> merge your clusters with F1 = 1.</p></div>
+    </div>
+  </div>
+
+  <h2>Similarity measures in a nutshell</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Measure</th><th>Good for</th><th>Weakness</th></tr>
+    <tr><td>Levenshtein (edit distance)</td><td>Typos: "Gogle" → "Google"</td><td>Word order, abbreviations</td></tr>
+    <tr><td>Jaro-Winkler</td><td>Short strings & names, rewards shared prefix</td><td>"Zhang Wei" vs "Wei Zhang" scores low</td></tr>
+    <tr><td>Jaccard / token sets</td><td>Word order changes, multi-word names</td><td>Abbreviations ("J." vs "Jonathan")</td></tr>
+    <tr><td>Phonetic (Soundex, Metaphone)</td><td>Spelling variants that sound alike</td><td>Language specific</td></tr>
+    <tr><td>Embedding cosine</td><td>Semantic matches: "IBM" ≈ "International Business Machines"</td><td>Similar ≠ same ("Apple" vs "Samsung" can be close)</td></tr>
+    <tr><td>Graph context</td><td>Two "J. Smith" nodes sharing employer, co-authors, address</td><td>Needs a graph first (iterate!)</td></tr>
+  </table></div>
+  <div class="callout ai"><span class="callout-title">🤖 LLMs as matchers</span>LLMs are excellent at judging ambiguous pairs ("Is 'Meta Platforms' the same entity as 'Facebook, Inc.'? Answer yes/no with reasoning") because they bring world knowledge. They are too slow and costly for all pairs, so the winning pattern is: cheap blocking + similarity to find candidates, an LLM only for the uncertain middle band, and humans for the highest-stakes merges. In GraphRAG pipelines, a lightweight version merges entity names with the same normalized string and type.</div>
+
+  <h2>Measuring quality</h2>
+  <p>Count pairs. A <b>true positive</b> is a predicted match that really is one.</p>
+<pre><code><dfn>precision</dfn> = TP / (TP + FP)     "of the merges I made, how many were right?"
+<dfn>recall</dfn>    = TP / (TP + FN)     "of the real duplicates, how many did I find?"
+F1        = 2·P·R / (P + R)</code></pre>
+  <p>High threshold → high precision, low recall (fragmented graph). Low threshold → high recall, low precision (fused graph, which is often worse: wrong facts propagate). Pick the threshold based on the cost of each error type in your domain; in healthcare, a false merge of two patients can be dangerous.</p>
+  <div class="callout tip"><span class="callout-title">💡 Never delete the originals</span>Keep source records and link them to the resolved entity (<code>ex:customer_1 owl:sameAs ex:golden_42</code>, or a <code>RESOLVED_TO</code> relationship). Merges are then reversible when you discover a mistake. Tools: Splink, Dedupe, Zingg, Senzing, and LLM-assisted matching in most graph platforms.</div>
+
+  <h2>Quiz: check your knowledge</h2>
+  <div id="quiz"></div>
+</article>
+</div>
+<script src="../assets/js/glossary.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/graphview.js"></script>
+<script src="../assets/js/demos/entity-resolution.js"></script>
+</body>
+</html>

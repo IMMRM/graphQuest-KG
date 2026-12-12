@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10. Graph Embeddings & GNNs · Graph Quest</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-root="../" data-module="embeddings">
+<div class="module-layout">
+<aside class="toc"></aside>
+<article>
+  <header class="module-hero">
+    <div class="kicker"></div>
+    <h1>🌌 Graph Embeddings & GNNs: graphs meet deep learning</h1>
+    <p class="lede">Neural networks eat vectors, not graphs. Embeddings squash nodes, entities and relations into vectors that keep the graph's structure, so you can predict missing links, classify nodes and feed graphs into ML models. Here you'll train TransE live and watch a GNN pass messages.</p>
+    <ul class="objectives">
+      <li>Explain what an embedding is and why geometry encodes meaning</li>
+      <li>Train TransE and use it for link prediction</li>
+      <li>Understand random-walk embeddings (node2vec)</li>
+      <li>See GNN message passing and over-smoothing in action</li>
+    </ul>
+  </header>
+
+  <h2>From symbols to vectors</h2>
+  <div class="analogy"><div class="emoji">🗺️</div><div><p><b>An embedding is a map of a city drawn from its friendships.</b> Place people so that friends stand close together and strangers far apart. Nobody gave you coordinates, but the layout itself now says something: clusters are communities, and someone standing between two groups is probably a bridge. That map is an <dfn>embedding</dfn>.</p></div></div>
+  <p>Three families of graph embeddings matter today:</p>
+  <div class="grid grid-3">
+    <div class="card"><h3 class="mt0">🧭 <dfn data-term="kg embedding">KG embeddings</dfn></h3><p class="muted">Learn a vector per entity <em>and relation</em> so that true triples score well: TransE, DistMult, ComplEx, RotatE. Built for <dfn>link prediction</dfn>.</p></div>
+    <div class="card"><h3 class="mt0">🚶 Random-walk embeddings</h3><p class="muted">DeepWalk and <dfn>node2vec</dfn> turn random walks into "sentences" and train word2vec on them. Nodes that co-occur on walks get similar vectors.</p></div>
+    <div class="card"><h3 class="mt0">🧠 <dfn data-term="gnn">Graph neural networks</dfn></h3><p class="muted">GCN, GraphSAGE, <dfn>GAT</dfn>: learn node representations end-to-end by <dfn>message passing</dfn>, using node features too.</p></div>
+  </div>
+
+  <h2>TransE: relations as translations</h2>
+  <p>TransE (Bordes et al., 2013) has a beautifully simple idea: a relation is a <b>vector you add</b>. If <code>(Paris, capitalOf, France)</code> is true, then <code>Paris + capitalOf ≈ France</code>. Training pushes true triples to satisfy this and corrupted ones (<code>Paris + capitalOf ≈ Japan</code>) to violate it by a margin:</p>
+<pre><code>score(h, r, t) = ‖h + r − t‖                       <span style="color:var(--faint)"># small = plausible</span>
+loss = Σ max(0, γ + score(h, r, t) − score(h', r, t'))   <span style="color:var(--faint)"># (h', t') = corrupted triple</span></code></pre>
+  <div class="lab">
+    <div class="lab-head"><span class="tag">LAB 1</span><h3>Train TransE in 2D, live</h3></div>
+    <div class="lab-body">
+      <p class="lab-note">A tiny geography KG with three relations. The triple <code>(Ottawa, capitalOf, Canada)</code> is <b>held out</b> from training. After training, ask the model to predict it. Arrows show <code>capitalOf</code> as a translation from each capital.</p>
+      <div class="btn-row">
+        <button class="btn primary small" id="teTrain">▶ Train</button>
+        <button class="btn small" id="teStep">+1 epoch</button>
+        <button class="btn small" id="teReset">🎲 Re-initialize</button>
+        <label>Learning rate <select id="teLr"><option>0.01</option><option selected>0.03</option><option>0.1</option></select></label>
+        <label>Margin γ <select id="teMargin"><option>0.2</option><option selected>0.5</option><option>1</option></select></label>
+        <span class="muted" id="teInfo" style="font-size:.85rem"></span>
+      </div>
+      <div class="lab-split">
+        <canvas id="teCanvas" class="vec-canvas" width="900" height="680" style="height:400px"></canvas>
+        <div>
+          <div class="btn-row"><label>Predict: <select id="teHead"></select></label><label><select id="teRel"></select> → ?</label><button class="btn small primary" id="tePredict">🔮 Rank tails</button></div>
+          <div class="output" id="teOut" style="height:300px;max-height:300px">Train first, then predict.</div>
+          <canvas id="teLoss" width="600" height="120" style="width:100%;height:60px;margin-top:.4rem;background:var(--code-bg);border:1px solid var(--border);border-radius:8px"></canvas>
+        </div>
+      </div>
+      <div class="challenge" data-ch="emb-train" data-xp="20"><span class="ico">🏆</span><p><b>Converge:</b> train until the average loss drops below 0.05.</p></div>
+      <div class="challenge" data-ch="emb-predict" data-xp="25"><span class="ico">🏆</span><p><b>Link prediction:</b> get <code>Canada</code> into the top 2 for <code>(Ottawa, capitalOf, ?)</code>, a triple the model never saw.</p></div>
+    </div>
+  </div>
+  <div class="callout tip"><span class="callout-title">💡 Why not just TransE?</span>TransE can't model symmetric relations (<code>marriedTo</code>: h + r = t and t + r = h forces r = 0) or one-to-many relations well. DistMult (bilinear), ComplEx (complex numbers, handles asymmetry) and RotatE (relations as rotations) fix these. Libraries: PyKEEN, DGL-KE, PyTorch Geometric. Benchmarks: FB15k-237, WN18RR, ogbl-wikikg2.</div>
+
+  <h2>node2vec: walks become sentences</h2>
+  <p>Word2vec learns that words appearing in similar contexts mean similar things. DeepWalk's insight: a random walk through a graph <em>is</em> a sentence of node names. node2vec adds two knobs, <code>p</code> (return) and <code>q</code> (in-out), to bias walks toward BFS-like (local, structural roles) or DFS-like (exploring communities) behaviour. Generate walks in the lab below.</p>
+
+  <h2>GNNs: learning by gossip</h2>
+  <p>A GNN layer lets every node collect "messages" from its neighbours, aggregate them (mean, sum, max or attention), and combine with its own state through a learned transformation:</p>
+<pre><code>h_v<sup>(k+1)</sup> = σ( W · AGGREGATE({ h_u<sup>(k)</sup> : u ∈ N(v) } ∪ { h_v<sup>(k)</sup> }) )</code></pre>
+  <p>After <i>k</i> layers, each node "knows" about its k-hop neighbourhood. That's how a GNN can classify a paper by its citations, flag a fraudulent account by its transaction partners, or predict a drug's side effects from its targets.</p>
+  <div class="lab">
+    <div class="lab-head"><span class="tag">LAB 2</span><h3>Message passing, visualized</h3></div>
+    <div class="lab-body">
+      <div data-tabs>
+        <div class="tabs"><button class="active" data-tab="mp">Message passing</button><button data-tab="walk">Random walks (node2vec)</button></div>
+        <div data-pane="mp">
+          <p class="lab-note">Each node's feature vector is drawn as its color (RGB). Two seed nodes are pure red and pure blue; the rest start grey. Each <b>layer</b> sets every node to the mean of itself and its neighbours (a GCN without weights). Watch information spread, then watch it <em>over-smooth</em>.</p>
+          <div class="btn-row"><button class="btn primary small" id="mpStep">➕ Apply one GNN layer</button><button class="btn small" id="mpReset">↺ Reset</button><span class="muted" id="mpInfo"></span></div>
+        </div>
+        <div data-pane="walk" hidden>
+          <p class="lab-note">Random walks starting from each node. Lower <code>q</code> = explore outward (DFS-like), higher <code>q</code> = stay local (BFS-like).</p>
+          <div class="btn-row"><label>q = <select id="rwQ"><option>0.25</option><option selected>1</option><option>4</option></select></label><button class="btn small primary" id="rwGo">🚶 Generate walks</button></div>
+          <div class="output" id="rwOut" style="max-height:200px"></div>
+        </div>
+      </div>
+      <div id="mpGraph" class="graph-box" style="height:380px"></div>
+      <div class="challenge" data-ch="gnn-2" data-xp="15"><span class="ico">🏆</span><p><b>Two-hop vision:</b> apply 2 layers and notice which grey nodes got a tint.</p></div>
+      <div class="challenge" data-ch="gnn-smooth" data-xp="20"><span class="ico">🏆</span><p><b>Over-smoothing:</b> keep stacking layers until every node looks the same.</p></div>
+    </div>
+  </div>
+  <div class="callout ai"><span class="callout-title">🤖 GNNs + LLMs in 2025–26</span>Graph learning and LLMs are converging: GNN encoders produce "graph tokens" that are fed to LLMs (G-Retriever, GraphGPT-style models), KG embeddings re-rank GraphRAG candidates, and node embeddings live in the same vector index as text chunk embeddings so one query can hit both. Industrial classics remain: PinSage (Pinterest) for recommendations, GNN fraud detection in payments, and AlphaFold-style geometric deep learning in biology.</div>
+
+  <h2>Quiz: check your knowledge</h2>
+  <div id="quiz"></div>
+</article>
+</div>
+<script src="../assets/js/glossary.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/graphview.js"></script>
+<script src="../assets/js/demos/embeddings.js"></script>
+</body>
+</html>

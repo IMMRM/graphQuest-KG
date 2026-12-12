@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Graph Quest: Learn Knowledge Graphs & Graph Engineering for AI</title>
+  <meta name="claude:search" content="An interactive, gamified course website that teaches knowledge graphs and graph engineering for AI, from graph basics to GraphRAG and agent memory. Learners work through 13 modules with live graph visualizations, SPARQL and Cypher playgrounds, quizzes, XP and badges. Dark, modern learning-platform look with neon graph accents.">
+  <meta name="description" content="A free, interactive course that takes you from graph basics to GraphRAG and agents with graph memory. Live graph labs, SPARQL and Cypher playgrounds, quizzes and XP.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-root="./" data-page="home">
+<main class="container">
+
+  <section class="hero">
+    <div>
+      <span class="badge lvl-beginner">Beginner → Advanced · 13 modules · 100% free</span>
+      <h1>Master <span class="grad">Knowledge Graphs</span> for AI, one node at a time.</h1>
+      <p class="lede">From "what is an edge?" to GraphRAG, graph neural networks and agents with graph memory. Every concept comes with a live lab you can poke, break and rebuild, using the real technical vocabulary engineers use on the job.</p>
+      <div class="btn-row">
+        <a class="btn primary" id="startBtn" href="learn/graph-basics.html">▶ Start the quest</a>
+        <a class="btn" href="#path">🗺️ See the learning path</a>
+      </div>
+      <div class="stat-row" id="heroStats"></div>
+    </div>
+    <div>
+      <div id="heroGraph" class="graph-box"></div>
+      <p class="lab-note center">☝️ A tiny knowledge graph. Drag the nodes around: every edge is a fact.</p>
+    </div>
+  </section>
+
+  <section class="feature-list">
+    <div class="card"><div style="font-size:1.6rem">🧪</div><h3>Live labs, not slides</h3><p>Force-directed graphs, a real SPARQL engine, a Cypher playground, an OWL reasoner, TransE training and a GraphRAG simulator, all running in your browser.</p></div>
+    <div class="card"><div style="font-size:1.6rem">🎮</div><h3>XP, levels & badges</h3><p>Solve lab challenges and quizzes to level up from <em>Node Novice</em> to <em>Knowledge Grandmaster</em>. Progress stays in your browser.</p></div>
+    <div class="card"><div style="font-size:1.6rem">🤖</div><h3>Built for the AI era</h3><p>LLM-powered KG construction, entity resolution, embeddings, GNNs, GraphRAG and agent memory: the skills teams are hiring for.</p></div>
+    <div class="card"><div style="font-size:1.6rem">📖</div><h3>Real terms, plain words</h3><p>Every piece of jargon (triple, IRI, BGP, modularity, message passing...) has a hover definition and a glossary entry.</p></div>
+  </section>
+
+  <section class="path-section" id="path">
+    <h2>🗺️ The learning path</h2>
+    <p class="muted">Three tracks. Do them in order or jump to what you need. Each module ends with a short quiz; score 70%+ to mark it complete.</p>
+    <div id="metaGraph" class="graph-box" style="height:400px"></div>
+    <p class="lab-note">This course <em>is</em> a knowledge graph: each node is a module and each edge means "is a prerequisite for". Bigger, brighter nodes are ones you have completed. Click any node to jump in.</p>
+    <div id="tracks"></div>
+  </section>
+
+  <section id="progress" class="path-section">
+    <h2>🏅 Your progress</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3 class="mt0" id="lvlTitle">Level 1 · Node Novice</h3>
+        <div style="height:12px;background:var(--code-bg);border:1px solid var(--border);border-radius:999px;overflow:hidden"><div id="lvlBar" style="height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></div></div>
+        <p class="muted" id="lvlText"></p>
+        <div class="stat-row" id="progStats"></div>
+      </div>
+      <div class="card">
+        <h3 class="mt0">How XP works</h3>
+        <ul class="muted" style="margin:0">
+          <li>🏆 Lab challenge solved: <b>+15 to +40 XP</b></li>
+          <li>✅ Correct quiz answer (first time): <b>+10 XP</b></li>
+          <li>🎓 Module completed: <b>+50 XP</b></li>
+          <li>⬆️ Every 200 XP = a new level</li>
+        </ul>
+      </div>
+    </div>
+    <h3>Badges</h3>
+    <div class="badges-grid" id="badges"></div>
+  </section>
+
+  <section class="path-section">
+    <h2>🧭 Who is this for?</h2>
+    <div class="grid grid-3">
+      <div class="card"><h3 class="mt0">🌱 Total beginners</h3><p class="muted">Start at Module 1. No graph theory or databases needed. Basic comfort reading code helps but is not required.</p></div>
+      <div class="card"><h3 class="mt0">🛠️ Developers & data folks</h3><p class="muted">Skim the beginner track, then dive into SPARQL, Cypher, KG construction and entity resolution.</p></div>
+      <div class="card"><h3 class="mt0">🧠 ML / AI engineers</h3><p class="muted">Jump to embeddings, GNNs, GraphRAG and graph memory for agents, then build the capstone project.</p></div>
+    </div>
+  </section>
+</main>
+
+<script src="assets/js/glossary.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/graphview.js"></script>
+<script>
+(function () {
+  const S = KGA.state;
+  const levelColor = { beginner: "#5eead4", intermediate: "#fbbf24", advanced: "#f472b6" };
+
+  // Hero: a playful mini knowledge graph
+  const hero = new GraphView("#heroGraph", { linkDistance: 105, nodeRadius: 15, hint: "drag me!" });
+  hero.setData({
+    nodes: [
+      { id: "Marie Curie", group: "Person" }, { id: "Pierre Curie", group: "Person" }, { id: "Nobel Prize", group: "Award" },
+      { id: "Radium", group: "Element" }, { id: "Polonium", group: "Element" }, { id: "Warsaw", group: "Place" },
+      { id: "Poland", group: "Place" }, { id: "Physics", group: "Field" }, { id: "Chemistry", group: "Field" },
+    ],
+    edges: [
+      { source: "Marie Curie", target: "Pierre Curie", label: "spouse" }, { source: "Marie Curie", target: "Nobel Prize", label: "won" },
+      { source: "Pierre Curie", target: "Nobel Prize", label: "won" }, { source: "Marie Curie", target: "Radium", label: "discovered" },
+      { source: "Marie Curie", target: "Polonium", label: "discovered" }, { source: "Polonium", target: "Poland", label: "namedAfter" },
+      { source: "Marie Curie", target: "Warsaw", label: "bornIn" }, { source: "Warsaw", target: "Poland", label: "capitalOf" },
+      { source: "Marie Curie", target: "Physics", label: "field" }, { source: "Marie Curie", target: "Chemistry", label: "field" },
+    ],
+  });
+
+  // Meta graph of the curriculum: layered (topological) layout
+  const depth = {};
+  KGA.MODULES.forEach((m) => (depth[m.id] = 0));
+  for (let k = 0; k < 15; k++) KGA.PREREQS.forEach(([a, b]) => { depth[b] = Math.max(depth[b], depth[a] + 1); });
+  const cols = {};
+  KGA.MODULES.forEach((m) => (cols[depth[m.id]] = (cols[depth[m.id]] || []).concat(m.id)));
+  const gv = new GraphView("#metaGraph", {
+    nodeRadius: 14, edgeLabels: false, hint: "click a module to open it",
+    onNodeClick: (n) => { location.href = "learn/" + n.id + ".html"; },
+  });
+  const maxD = Math.max(...Object.keys(cols).map(Number));
+  const W = gv.w, H = gv.h;
+  gv.setData({
+    nodes: KGA.MODULES.map((m) => {
+      const col = cols[depth[m.id]], i = col.indexOf(m.id);
+      return { id: m.id, label: m.emoji + " " + m.short, color: levelColor[m.level], r: S.done[m.id] ? 18 : 13, opacity: S.done[m.id] ? 1 : 0.7,
+        title: `${m.n}. ${m.title}: ${m.sub}`, fixed: true, pinned: true, x: 60 + (depth[m.id] / maxD) * (W - 120), y: ((i + 1) / (col.length + 1)) * (H - 20) };
+    }),
+    edges: KGA.PREREQS.map(([a, b]) => ({ source: a, target: b })),
+  });
+
+  // Tracks
+  const tracks = [["beginner", "🟢 Foundations", "Graphs, triples, RDF and your first queries."], ["intermediate", "🟡 Practitioner", "Schemas, property graphs, algorithms and building KGs with LLMs."], ["advanced", "🔴 AI Graph Engineer", "Embeddings, GNNs, GraphRAG, agent memory and production."]];
+  document.getElementById("tracks").innerHTML = tracks.map(([lvl, name, desc]) => `
+    <div class="track">
+      <div class="track-head"><h2 style="font-size:1.25rem">${name}</h2><span class="muted">${desc}</span></div>
+      <div class="grid grid-3">
+        ${KGA.MODULES.filter((m) => m.level === lvl).map((m) => `
+          <a class="card mod-card ${S.done[m.id] ? "done" : ""}" href="learn/${m.id}.html">
+            <span class="num">MODULE ${String(m.n).padStart(2, "0")}</span>
+            <span class="emoji">${m.emoji}</span>
+            <h3>${m.title}</h3>
+            <p>${m.sub}</p>
+            <div class="meta"><span class="badge lvl-${m.level}">${m.level}</span><span>⏱ ${m.mins} min</span>${S.quiz[m.id] != null ? `<span>Quiz best: ${Math.round(S.quiz[m.id] * 100)}%</span>` : ""}</div>
+          </a>`).join("")}
+      </div>
+    </div>`).join("");
+
+  // Progress
+  const li = KGA.levelInfo(S.xp);
+  const done = Object.keys(S.done).length;
+  document.getElementById("lvlTitle").textContent = `Level ${li.lvl} · ${li.title}`;
+  document.getElementById("lvlBar").style.width = li.pct + "%";
+  document.getElementById("lvlText").textContent = `${S.xp} XP total · ${KGA.XP_PER_LEVEL - li.into} XP to the next level`;
+  const stats = `<span class="stat"><b>${done}</b>/ ${KGA.MODULES.length} modules</span><span class="stat"><b>${Object.keys(S.ch).length}</b>challenges</span><span class="stat"><b>${S.badges.length}</b>/ ${KGA.BADGES.length} badges</span>`;
+  document.getElementById("progStats").innerHTML = stats;
+  document.getElementById("heroStats").innerHTML = S.xp ? stats : `<span class="stat"><b>13</b>modules</span><span class="stat"><b>12</b>live labs</span><span class="stat"><b>0</b>installs needed</span>`;
+  document.getElementById("badges").innerHTML = KGA.BADGES.map((b) => `<div class="badge-tile ${S.badges.includes(b.id) ? "earned" : ""}" title="${b.desc}"><span class="b-ico">${b.ico}</span><b>${b.name}</b><br>${b.desc}</div>`).join("");
+
+  // Continue button
+  const next = KGA.MODULES.find((m) => !S.done[m.id]);
+  if (done && next) { const b = document.getElementById("startBtn"); b.href = "learn/" + next.id + ".html"; b.textContent = `▶ Continue: ${next.title}`; }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1. Graph Basics · Graph Quest</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-root="../" data-module="graph-basics">
+<div class="module-layout">
+<aside class="toc"></aside>
+<article>
+  <header class="module-hero">
+    <div class="kicker"></div>
+    <h1>🔵 Graph Basics: dots, lines & why AI loves them</h1>
+    <p class="lede">Before knowledge graphs, there are just <em>graphs</em>: things and the connections between them. Master this vocabulary and everything later (RDF, Cypher, GNNs, GraphRAG) becomes a variation on the same theme.</p>
+    <ul class="objectives">
+      <li>Define nodes, edges, directed vs. undirected, weighted graphs</li>
+      <li>Compute degree and read adjacency matrices & lists</li>
+      <li>Run BFS and DFS and find shortest paths</li>
+      <li>Explain why graphs matter for AI systems</li>
+    </ul>
+  </header>
+
+  <h2>Why graphs?</h2>
+  <div class="analogy"><div class="emoji">🚇</div><div><p><b>Think of a subway map.</b> Nobody cares about the exact geography; what matters is <em>which stations connect</em>. That is a graph: stations are <dfn>nodes</dfn>, tracks are <dfn>edges</dfn>. Ask "how do I get from A to B with the fewest changes?" and you are running a graph algorithm in your head.</p></div></div>
+  <p>Tables are great when every row looks the same. But the world is full of <em>relationships</em>: people know people, papers cite papers, proteins interact with proteins, functions call functions, and words relate to concepts. When the connections are the interesting part, a <dfn>graph</dfn> is the natural data structure.</p>
+  <div class="callout ai"><span class="callout-title">🤖 Why this matters for AI</span>LLMs store knowledge implicitly in billions of weights, so it is hard to inspect, update or cite. Graphs store knowledge <em>explicitly</em>: every fact is an edge you can see, query, fix and trace back to a source. Modern AI systems (GraphRAG, agent memory, recommender systems, drug discovery) combine both.</div>
+
+  <h2>Nodes, edges & flavours of graphs</h2>
+  <p>Formally, a graph is <code>G = (V, E)</code>: a set of vertices <code>V</code> and a set of edges <code>E</code> between them. A few flavours you will meet constantly:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Flavour</th><th>What it means</th><th>Real example</th></tr>
+    <tr><td><b>Undirected</b></td><td>Edge A — B works both ways</td><td>Facebook friendship</td></tr>
+    <tr><td><b><dfn>Directed graph</dfn></b></td><td>Edge A → B has a direction</td><td>Twitter/X "follows", citations, knowledge graphs</td></tr>
+    <tr><td><b>Weighted</b></td><td>Edges carry a number (cost, distance, strength)</td><td>Road distances, similarity scores</td></tr>
+    <tr><td><b>Labeled</b></td><td>Edges carry a type</td><td><code>bornIn</code>, <code>worksAt</code>: the heart of KGs</td></tr>
+    <tr><td><b>Multigraph</b></td><td>Several edges allowed between the same pair</td><td>Alice <code>worksWith</code> and <code>marriedTo</code> Bob</td></tr>
+    <tr><td><b>DAG</b></td><td>Directed, with no cycles</td><td>Course prerequisites, build systems, neural network computation graphs</td></tr>
+    <tr><td><b>Bipartite</b></td><td>Two node types, edges only across</td><td>Users ↔ movies they rated</td></tr>
+  </table></div>
+  <p>The <dfn>degree</dfn> of a node is how many edges touch it. In a directed graph, split it into <b>in-degree</b> (arrows coming in) and <b>out-degree</b> (arrows going out). A node with a huge degree is a <em>hub</em>; it is often important (we will measure importance properly in Module 7).</p>
+
+  <div class="lab" id="lab-sandbox">
+    <div class="lab-head"><span class="tag">LAB 1</span><h3>Graph sandbox: build your own graph</h3></div>
+    <div class="lab-body">
+      <p class="lab-note"><b>Click empty space</b> to add a node. <b>Click a node, then another</b> to connect them. Toggle <b>delete mode</b> to remove nodes. Watch the adjacency list and matrix update live.</p>
+      <div class="btn-row">
+        <label><input type="checkbox" id="sbDirected" checked> Directed</label>
+        <label><input type="checkbox" id="sbDelete"> Delete mode</label>
+        <button class="btn small" id="sbRandom">🎲 Random graph</button>
+        <button class="btn small" id="sbClear">🧹 Clear</button>
+      </div>
+      <div class="lab-split">
+        <div><div id="sbGraph" class="graph-box"></div></div>
+        <div>
+          <div class="stat-row" id="sbStats"></div>
+          <div class="tabs-wrap" data-tabs>
+            <div class="tabs"><button class="active" data-tab="list">Adjacency list</button><button data-tab="matrix">Adjacency matrix</button><button data-tab="deg">Degrees</button></div>
+            <div data-pane="list"><div class="output" id="sbList"></div></div>
+            <div data-pane="matrix" hidden><div class="output" id="sbMatrix"></div></div>
+            <div data-pane="deg" hidden><div class="output" id="sbDeg"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="challenge" data-ch="gb-hub" data-xp="15"><span class="ico">🏆</span><p><b>Make a hub:</b> build a graph where one node has a degree of 4 or more.</p></div>
+      <div class="challenge" data-ch="gb-cycle" data-xp="20"><span class="ico">🏆</span><p><b>Close the loop:</b> with <em>Directed</em> on, create a directed cycle (A → B → C → A). DAGs forbid this!</p></div>
+    </div>
+  </div>
+
+  <h2>Storing a graph: matrix vs. list</h2>
+  <p>Computers need a concrete representation. The two classics:</p>
+  <div class="vs">
+    <div class="card"><h3 class="mt0">🔲 <dfn>Adjacency matrix</dfn></h3><p>An N×N grid; cell <code>[i][j] = 1</code> if there is an edge i → j. Instant edge lookup (O(1)) but uses N² memory. A graph of 1M nodes needs 10<sup>12</sup> cells, mostly zeros. GNN math (Module 10) loves matrices though.</p></div>
+    <div class="card"><h3 class="mt0">📋 <dfn>Adjacency list</dfn></h3><p>Each node keeps a list of neighbours. Memory is O(N + E), perfect for real-world graphs which are <b>sparse</b> (each node links to a tiny fraction of others). Native graph databases use a variant called <dfn data-term="index-free adjacency">index-free adjacency</dfn>.</p></div>
+  </div>
+  <div class="callout tip"><span class="callout-title">💡 Rule of thumb</span>Density = E / (N·(N−1)). Real KGs like Wikidata have density far below 0.0001%. Sparse wins, so lists win.</div>
+
+  <h2>Walking the graph: BFS, DFS & shortest paths</h2>
+  <p>Almost every graph question starts with a <dfn>traversal</dfn>. Two strategies:</p>
+  <ul>
+    <li><b><dfn>BFS</dfn> (breadth-first search):</b> explore all neighbours first, then their neighbours, ring by ring, using a <em>queue</em>. In an unweighted graph the first time BFS reaches a node is via a <dfn>shortest path</dfn>.</li>
+    <li><b><dfn>DFS</dfn> (depth-first search):</b> dive as deep as possible, then backtrack, using a <em>stack</em> (or recursion). Great for detecting cycles, topological sorting and maze solving.</li>
+  </ul>
+<pre><code>function bfs(graph, start, goal) {
+  const queue = [start], parent = { [start]: null };
+  while (queue.length) {
+    const node = queue.shift();             // FIFO = breadth first
+    if (node === goal) break;
+    for (const nb of graph[node]) {
+      if (!(nb in parent)) { parent[nb] = node; queue.push(nb); }
+    }
+  }
+  // walk parents back from goal to rebuild the path
+}</code></pre>
+
+  <div class="lab" id="lab-traverse">
+    <div class="lab-head"><span class="tag">LAB 2</span><h3>Metro explorer: watch BFS and DFS race</h3></div>
+    <div class="lab-body">
+      <div class="btn-row">
+        <label>From <select id="trFrom"></select></label>
+        <label>To <select id="trTo"></select></label>
+        <button class="btn small primary" id="trBfs">▶ Run BFS</button>
+        <button class="btn small" id="trDfs">▶ Run DFS</button>
+        <label>Speed <input type="range" id="trSpeed" min="80" max="900" value="420"></label>
+      </div>
+      <div class="lab-split">
+        <div id="trGraph" class="graph-box"></div>
+        <div>
+          <div class="output" id="trLog" style="max-height:380px;height:380px">Pick two stations and press Run.</div>
+        </div>
+      </div>
+      <p class="lab-note">Yellow ring = visited. Teal = the path found. Notice how BFS always finds the fewest-hops route, while DFS may find a long, winding one.</p>
+      <div class="challenge" data-ch="gb-race" data-xp="20"><span class="ico">🏆</span><p><b>Spot the difference:</b> find a pair of stations where DFS's path is <em>longer</em> than BFS's.</p></div>
+    </div>
+  </div>
+  <div class="callout ai"><span class="callout-title">🤖 In AI systems</span>"Who founded the company that built the model that beat Go champions?" is a <dfn>multi-hop</dfn> question: a 3-step traversal. GraphRAG (Module 11) answers these by walking the graph exactly like the BFS above.</div>
+
+  <h2>Where graphs show up in AI</h2>
+  <div class="grid grid-3">
+    <div class="card"><b>🔎 Search & assistants</b><p class="muted">Google's Knowledge Graph powers info panels; assistants use KGs to ground answers.</p></div>
+    <div class="card"><b>🛒 Recommendations</b><p class="muted">User-item graphs + GNNs (e.g. PinSage at Pinterest) recommend what to watch or buy.</p></div>
+    <div class="card"><b>💊 Drug discovery</b><p class="muted">Biomedical KGs link genes, proteins, diseases and drugs to predict new treatments.</p></div>
+    <div class="card"><b>🕵️ Fraud detection</b><p class="muted">Rings of accounts sharing devices and addresses pop out as dense subgraphs.</p></div>
+    <div class="card"><b>📚 GraphRAG</b><p class="muted">LLMs answer questions over a KG extracted from documents, with better multi-hop reasoning.</p></div>
+    <div class="card"><b>🧠 Agent memory</b><p class="muted">Agents store what they learn about users and the world as a growing graph.</p></div>
+  </div>
+
+  <h2>Quiz: check your knowledge</h2>
+  <div id="quiz"></div>
+</article>
+</div>
+<script src="../assets/js/glossary.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/graphview.js"></script>
+<script src="../assets/js/demos/graph-basics.js"></script>
+</body>
+</html>

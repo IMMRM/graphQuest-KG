@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>13. Production & Capstone · Graph Quest</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-root="../" data-module="production">
+<div class="module-layout">
+<aside class="toc"></aside>
+<article>
+  <header class="module-hero">
+    <div class="kicker"></div>
+    <h1>🚀 Production & Capstone: shipping knowledge graphs for real</h1>
+    <p class="lede">You can model, query, build, resolve, embed and retrieve. Now put it together like a graph engineer: pick the right database, design a pipeline that stays fresh and correct, evaluate it honestly, and build a portfolio project that proves your skills.</p>
+    <ul class="objectives">
+      <li>Choose a graph database for a given workload</li>
+      <li>Design an end-to-end KG + GraphRAG architecture</li>
+      <li>Evaluate KG quality and RAG answers</li>
+      <li>Plan a capstone project and a learning roadmap</li>
+    </ul>
+  </header>
+
+  <h2>Reference architecture</h2>
+  <p>Click any component to see what it does and which tools teams commonly use.</p>
+  <div class="lab">
+    <div class="lab-head"><span class="tag">MAP</span><h3>A production KG + GraphRAG platform</h3></div>
+    <div class="lab-body">
+      <div class="lab-split">
+        <div id="archGraph" class="graph-box tall"></div>
+        <div class="output" id="archInfo" style="font-family:var(--font);height:470px;max-height:470px">👈 Click a component.</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Choosing a graph database</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Database</th><th>Model / language</th><th>Known for</th></tr>
+    <tr><td>Neo4j</td><td>Property graph · Cypher (GQL)</td><td>Most widely used graph DB; Graph Data Science library; vector index; strong GraphRAG ecosystem</td></tr>
+    <tr><td>Amazon Neptune</td><td>Property graph (openCypher, Gremlin) + RDF (SPARQL)</td><td>Managed on AWS; Neptune Analytics for in-memory algorithms & vectors</td></tr>
+    <tr><td>GraphDB, Stardog, Virtuoso, Jena Fuseki</td><td>RDF · SPARQL · OWL/SHACL</td><td>Semantic/<dfn data-term="triplestore">triplestores</dfn> with reasoning; enterprise ontologies, life sciences, publishing</td></tr>
+    <tr><td>TigerGraph</td><td>Property graph · GSQL (GQL)</td><td>Massively parallel analytics on huge graphs</td></tr>
+    <tr><td>Memgraph, FalkorDB</td><td>Property graph · Cypher</td><td>In-memory speed, streaming; FalkorDB targets GraphRAG/low latency</td></tr>
+    <tr><td>Kùzu-style embedded engines</td><td>Property graph · Cypher</td><td>"SQLite for graphs": in-process analytics in Python/notebooks</td></tr>
+    <tr><td>ArangoDB, Azure Cosmos DB (Gremlin), Spanner Graph, PostgreSQL + Apache AGE</td><td>Multi-model / graph-in-relational</td><td>Graph alongside documents or SQL in a platform you already run</td></tr>
+  </table></div>
+  <p class="muted">The landscape moves fast: check current docs and benchmarks before committing. A useful rule: pick RDF when integrating data across organizations with shared vocabularies and reasoning; pick a labeled property graph (LPG) for application backends, analytics and most GraphRAG stacks; both can sit behind the same LLM layer.</p>
+
+  <div class="lab">
+    <div class="lab-head"><span class="tag">GAME</span><h3>Design review: what would you pick?</h3></div>
+    <div class="lab-body"><div id="design"></div>
+      <div class="challenge" data-ch="pr-arch" data-xp="30"><span class="ico">🏆</span><p><b>Architect:</b> answer all five design reviews correctly (retries allowed).</p></div></div>
+  </div>
+
+  <h2>Running it in production</h2>
+  <div class="grid grid-2">
+    <div class="card"><h3 class="mt0">⚡ Performance</h3><ul class="muted" style="margin:0"><li>Index lookup properties (names, IDs) used to find start nodes</li><li>Beware <b>supernodes</b> (a "USA" node with 10M edges): filter by relationship type/property, or model differently</li><li>Bound variable-length paths (<code>*1..4</code>), always <code>LIMIT</code> exploratory queries</li><li>Profile queries (<code>EXPLAIN</code> / <code>PROFILE</code>)</li></ul></div>
+    <div class="card"><h3 class="mt0">📈 Scaling</h3><ul class="muted" style="margin:0"><li>Read replicas for query load; scale writes with batching</li><li><dfn>Sharding</dfn> graphs is hard (edges cross partitions): shard by tenant or domain if possible</li><li>Separate OLTP (serving) from OLAP (algorithms, embeddings) workloads</li><li>Bulk-load with N-Triples/CSV importers, not one transaction per triple</li></ul></div>
+    <div class="card"><h3 class="mt0">✅ Quality & CI</h3><ul class="muted" style="margin:0"><li>SHACL / constraint checks in CI for every ingestion run</li><li>Track metrics: accuracy (sampled human review), completeness, consistency, freshness, duplicate rate</li><li>Keep provenance & confidence on facts; quarantine low-confidence extractions</li><li>Version your ontology like code</li></ul></div>
+    <div class="card"><h3 class="mt0">🔐 Governance</h3><ul class="muted" style="margin:0"><li>Access control down to node/edge or named-graph level; per-tenant isolation</li><li>PII handling, right-to-be-forgotten deletes that cascade through derived facts and summaries</li><li>Audit logs of agent writes; treat LLM-extracted facts as untrusted until validated</li></ul></div>
+  </div>
+
+  <h2>Evaluating GraphRAG honestly</h2>
+  <p>Build a test set of 50–200 real questions with reference answers, labelled by type (single-hop, multi-hop, aggregation, global). Measure retrieval and generation separately:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Metric</th><th>Question it answers</th></tr>
+    <tr><td>Context recall / precision</td><td>Did retrieval fetch the facts needed, and how much noise came with them?</td></tr>
+    <tr><td>Faithfulness (groundedness)</td><td>Is every claim in the answer supported by the retrieved context?</td></tr>
+    <tr><td>Answer correctness</td><td>Does it match the reference (exact match, LLM-as-judge, human review)?</td></tr>
+    <tr><td>Query validity (Text2Cypher)</td><td>Does the generated query parse, run, and return the right rows?</td></tr>
+    <tr><td>Latency & cost</td><td>p50/p95 response time, tokens per answer, indexing cost per document</td></tr>
+  </table></div>
+  <p class="muted">Frameworks like RAGAS, DeepEval and TruLens automate many of these. Compare against a vector-RAG baseline: GraphRAG should win on the question types it is meant for.</p>
+
+  <h2>Capstone project ideas</h2>
+  <div class="grid grid-3">
+    <div class="card"><h3 class="mt0">📰 Research radar</h3><p class="muted">Ingest arXiv abstracts in one AI subfield, extract methods/datasets/authors, resolve entities, detect communities, and build a GraphRAG Q&A that answers "which methods beat X on dataset Y?"</p></div>
+    <div class="card"><h3 class="mt0">💊 Drug repurposing explorer</h3><p class="muted">Load an open biomedical KG (e.g. Hetionet), train link prediction (PyKEEN), and explain predicted drug–disease links with graph paths.</p></div>
+    <div class="card"><h3 class="mt0">🏢 Company knowledge assistant</h3><p class="muted">Turn a wiki or docs folder into a KG with an ontology + SHACL, then compare vector RAG vs GraphRAG on 50 evaluation questions.</p></div>
+    <div class="card"><h3 class="mt0">🤖 Personal agent with memory</h3><p class="muted">Build an agent that stores temporal facts about the user in a graph, exposes memory via MCP tools, and explains every recall with a path.</p></div>
+    <div class="card"><h3 class="mt0">🕵️ Fraud ring detector</h3><p class="muted">Synthetic transactions → graph of accounts, devices and addresses → community detection + GNN classifier → investigator UI.</p></div>
+    <div class="card"><h3 class="mt0">🌍 Wikidata explorer</h3><p class="muted">A Text2SPARQL chatbot over Wikidata with query validation, few-shot examples and result visualization.</p></div>
+  </div>
+  <div class="callout tip"><span class="callout-title">💡 Make it portfolio-grade</span>Include: an ontology diagram, the extraction prompt and schema, an entity-resolution report (precision/recall on a labelled sample), an evaluation table vs. a baseline, a short demo video and a README explaining trade-offs. Recruiters love seeing <em>measured</em> results.</div>
+
+  <h2>Your skills checklist</h2>
+  <p>Tick what you can do confidently. It's saved in your browser.</p>
+  <div class="card" id="skills"></div>
+  <div class="challenge" data-ch="pr-skills" data-xp="25"><span class="ico">🏆</span><p><b>Self-aware engineer:</b> tick at least 12 of the 16 skills.</p></div>
+
+  <h2>Keep learning</h2>
+  <ul>
+    <li>W3C specs: <a href="https://www.w3.org/TR/rdf12-concepts/" target="_blank" rel="noopener">RDF 1.2 Concepts</a>, <a href="https://www.w3.org/TR/sparql11-query/" target="_blank" rel="noopener">SPARQL 1.1 Query</a>, <a href="https://www.w3.org/TR/owl2-primer/" target="_blank" rel="noopener">OWL 2 Primer</a>, <a href="https://www.w3.org/TR/shacl/" target="_blank" rel="noopener">SHACL</a></li>
+    <li><a href="https://opencypher.org/" target="_blank" rel="noopener">openCypher</a> and the <a href="https://neo4j.com/docs/cypher-manual/current/" target="_blank" rel="noopener">Cypher manual</a></li>
+    <li><a href="https://query.wikidata.org/" target="_blank" rel="noopener">Wikidata Query Service</a> for practising SPARQL on real data</li>
+    <li><a href="https://microsoft.github.io/graphrag/" target="_blank" rel="noopener">Microsoft GraphRAG docs</a> and <a href="https://github.com/getzep/graphiti" target="_blank" rel="noopener">Graphiti</a> (temporal KG memory)</li>
+    <li><a href="https://pykeen.readthedocs.io/" target="_blank" rel="noopener">PyKEEN</a> (KG embeddings) and <a href="https://pytorch-geometric.readthedocs.io/" target="_blank" rel="noopener">PyTorch Geometric</a> (GNNs)</li>
+    <li><a href="https://networkx.org/" target="_blank" rel="noopener">NetworkX</a> for algorithms in Python</li>
+  </ul>
+
+  <h2>Final boss quiz</h2>
+  <p class="muted">Eight questions spanning the whole course. Pass it to complete the quest. 👑</p>
+  <div id="quiz"></div>
+</article>
+</div>
+<script src="../assets/js/glossary.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/graphview.js"></script>
+<script src="../assets/js/demos/production.js"></script>
+</body>
+</html>

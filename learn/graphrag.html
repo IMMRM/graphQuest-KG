@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>11. RAG & GraphRAG · Graph Quest</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-root="../" data-module="graphrag">
+<div class="module-layout">
+<aside class="toc"></aside>
+<article>
+  <header class="module-hero">
+    <div class="kicker"></div>
+    <h1>📚 RAG & GraphRAG: grounding LLMs in connected knowledge</h1>
+    <p class="lede">Retrieval-augmented generation fixes stale, hallucinating LLMs by stuffing relevant context into the prompt. Classic vector RAG finds <em>similar text</em>. GraphRAG finds <em>connected facts</em>: it shines on multi-hop questions, aggregations and "what's this whole corpus about?" questions. Race them head to head below.</p>
+    <ul class="objectives">
+      <li>Explain the vector RAG pipeline and where it breaks</li>
+      <li>Describe GraphRAG local search, global search and Text2Cypher</li>
+      <li>Compare both on multi-hop, aggregation and global questions</li>
+      <li>Design a hybrid retrieval stack</li>
+    </ul>
+  </header>
+
+  <h2>Vector RAG in one picture</h2>
+  <div class="pipeline">
+    <div class="step"><b>📄</b>Documents</div><div class="step"><b>✂️</b><dfn data-term="chunk">Chunks</dfn></div><div class="step"><b>🔢</b><dfn data-term="embedding">Embed</dfn></div><div class="step"><b>🗃️</b><dfn>Vector database</dfn></div><div class="step"><b>🔍</b>Top-k by <dfn>cosine similarity</dfn></div><div class="step"><b>🤖</b>LLM answers</div>
+  </div>
+  <p><dfn>RAG</dfn> works great for "find the passage that answers this" questions. But similarity is not reasoning. It breaks down when:</p>
+  <ul>
+    <li><b>The answer is spread across documents</b> (multi-hop): no single chunk is similar to the whole question.</li>
+    <li><b>Distractors look more similar</b> than the real evidence (same keywords, wrong entity).</li>
+    <li><b>You need to count, list or aggregate</b>: top-k retrieval only sees k chunks.</li>
+    <li><b>The question is global</b> ("What are the main themes?"): no chunk is about "everything".</li>
+  </ul>
+
+  <h2>GraphRAG: retrieve along the edges</h2>
+  <div class="analogy"><div class="emoji">🧵</div><div><p><b>Vector RAG is a librarian who brings you the 3 books whose covers look most like your question.</b> GraphRAG is a detective with a corkboard of red strings: start at the clue you have ("Brightline"), follow the strings (acquired by → led by → studied at) and bring back exactly the chain of facts that answers it, with sources pinned to each string.</p></div></div>
+  <div class="grid grid-2">
+    <div class="card"><h3 class="mt0">🎯 <dfn>Local search</dfn></h3><p class="muted">Link entities in the question to graph nodes, expand their neighbourhood (or run a generated query via <dfn>text2cypher</dfn>), rank facts and source chunks, and send them to the LLM.</p></div>
+    <div class="card"><h3 class="mt0">🌍 <dfn>Global search</dfn></h3><p class="muted">Offline, detect communities (Leiden) and have an LLM write a <dfn>community summary</dfn> for each. At query time, map the question over all summaries and reduce the partial answers.</p></div>
+  </div>
+
+  <h2>The RAG arena</h2>
+  <div class="lab">
+    <div class="lab-head"><span class="tag">LAB</span><h3>Vector RAG ⚔️ GraphRAG</h3></div>
+    <div class="lab-body">
+      <p class="lab-note">Corpus: 9 short documents about a <em>fictional</em> robotics company. Vector retrieval below is computed for real (TF-IDF cosine, standing in for neural embeddings). The graph was extracted from the same documents (Module 8 style), and every fact keeps its source chunk. Answers are simulated from <em>whatever context was retrieved</em>, so missing context produces wrong answers, just like with a real LLM.</p>
+      <div class="chips" id="grQs"></div>
+      <div class="btn-row"><label>Vector top-k = <b id="grKv">2</b> <input type="range" id="grK" min="1" max="6" value="2"></label><button class="btn small" id="grDocs">📄 Show corpus</button></div>
+      <div class="output" id="grCorpus" hidden style="max-height:260px;font-family:var(--font)"></div>
+      <div class="vs" style="margin-top:.6rem">
+        <div class="card" style="padding:1rem"><h3 class="mt0">🔢 Vector RAG</h3><div id="grVec" class="output" style="font-family:var(--font);max-height:420px;height:420px"></div></div>
+        <div class="card" style="padding:1rem"><h3 class="mt0">🕸️ GraphRAG</h3><div id="grGraphOut" class="output" style="font-family:var(--font);max-height:420px;height:420px"></div></div>
+      </div>
+      <div id="grGraph" class="graph-box" style="height:420px;margin-top:.8rem"></div>
+      <div class="challenge" data-ch="gr-multi" data-xp="25"><span class="ico">🏆</span><p><b>Multi-hop showdown:</b> run the 🧩 multi-hop question and see which system gets it right.</p></div>
+      <div class="challenge" data-ch="gr-global" data-xp="20"><span class="ico">🏆</span><p><b>Zoom out:</b> run the 🌍 global question to see community summaries in action.</p></div>
+      <div class="challenge" data-ch="gr-k" data-xp="20"><span class="ico">🏆</span><p><b>Tune k:</b> find the smallest top-k at which vector RAG counts the products correctly.</p></div>
+    </div>
+  </div>
+
+  <h2>Retrieval strategies that work in practice</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Strategy</th><th>How</th><th>Best for</th></tr>
+    <tr><td>Vector-only RAG</td><td>Embed chunks, top-k by similarity, optional re-ranker</td><td>FAQ-style lookup, single passages</td></tr>
+    <tr><td>Hybrid search</td><td>BM25 keywords + vectors, fused (e.g. reciprocal rank fusion)</td><td>Names, codes, jargon that embeddings blur</td></tr>
+    <tr><td>Graph-enhanced vector</td><td>Vector search finds entry chunks/entities, then expand 1–2 hops in the graph</td><td>Adding related context cheaply</td></tr>
+    <tr><td>Text2Cypher / Text2SPARQL</td><td>LLM writes a query from the schema; results go to the answer prompt</td><td>Precise facts, counts, filters, aggregations</td></tr>
+    <tr><td>Microsoft-style GraphRAG</td><td>Entities + Leiden communities + summaries; local & global search (plus DRIFT search mixing both)</td><td>Sense-making over large private corpora</td></tr>
+    <tr><td>LightRAG, HippoRAG & co.</td><td>Lighter graph indexes; Personalized PageRank over entity graphs</td><td>Lower indexing cost, strong multi-hop recall</td></tr>
+    <tr><td>Agentic GraphRAG</td><td>An agent chooses tools (vector search, graph query, community search) step by step</td><td>Complex, open-ended questions (next module!)</td></tr>
+  </table></div>
+  <div class="callout warn"><span class="callout-title">⚠️ GraphRAG is not free</span>Building the graph costs LLM calls (extraction, gleaning, summaries), entity resolution matters a lot, and the graph must be kept in sync as documents change. Use it where questions are relational or global; keep plain vector RAG for simple lookups. Always evaluate on <em>your</em> questions (RAGAS-style metrics: faithfulness, answer relevance, context precision/recall).</div>
+  <div class="callout ai"><span class="callout-title">🤖 Why graphs reduce hallucination</span>The LLM gets a compact, explicit chain of facts (<code>Helios —acquired→ Brightline</code>) with source IDs instead of loosely related paragraphs, so it has less room to improvise, and you can show users exactly where each claim came from. That makes <dfn>hallucination</dfn> easier to prevent and to detect.</div>
+
+  <h2>Quiz: check your knowledge</h2>
+  <div id="quiz"></div>
+</article>
+</div>
+<script src="../assets/js/glossary.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/graphview.js"></script>
+<script src="../assets/js/demos/graphrag.js"></script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3. RDF & Linked Data · Graph Quest</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-root="../" data-module="rdf">
+<div class="module-layout">
+<aside class="toc"></aside>
+<article>
+  <header class="module-hero">
+    <div class="kicker"></div>
+    <h1>🔗 RDF & Linked Data: a web of facts</h1>
+    <p class="lede">RDF is the W3C standard that gives every thing on the planet a global name, so facts from any source can be merged into one graph. Learn to read and write Turtle, the friendliest RDF syntax, and see your triples come alive.</p>
+    <ul class="objectives">
+      <li>Explain IRIs, literals and blank nodes</li>
+      <li>Write Turtle with prefixes, <code>;</code>, <code>,</code> and <code>a</code></li>
+      <li>Convert between Turtle, N-Triples and JSON-LD</li>
+      <li>Reuse vocabularies like FOAF, schema.org and Wikidata</li>
+    </ul>
+  </header>
+
+  <h2>The problem RDF solves</h2>
+  <div class="analogy"><div class="emoji">🌍</div><div><p><b>Imagine two hospitals merging databases.</b> One calls a patient <code>id=42</code>, the other <code>PAT-0042</code>. Both have a column called <code>name</code> but one means "patient name" and the other "doctor name". Chaos. RDF fixes this by naming everything, both things <em>and</em> relationships, with a globally unique web address.</p></div></div>
+  <p><dfn>RDF</dfn> (Resource Description Framework) is the data model: everything is a <dfn>triple</dfn>. The trick is <em>what goes in each position</em>:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Term</th><th>Looks like</th><th>Allowed as</th></tr>
+    <tr><td><b><dfn>IRI</dfn></b></td><td><code>&lt;http://www.wikidata.org/entity/Q7259&gt;</code> (Ada Lovelace)</td><td>subject, predicate, object</td></tr>
+    <tr><td><b><dfn>Literal</dfn></b></td><td><code>"Ada"@en</code>, <code>"1815-12-10"^^xsd:date</code>, <code>36</code></td><td>object only</td></tr>
+    <tr><td><b><dfn>Blank node</dfn></b></td><td><code>_:addr1</code> or <code>[ ex:city "London" ]</code></td><td>subject, object</td></tr>
+  </table></div>
+  <p>Because predicates are IRIs too, <code>http://xmlns.com/foaf/0.1/name</code> means the same thing in every dataset that uses it. That is what makes <dfn>Linked Data</dfn> work: datasets link to each other's IRIs, forming the Linked Open Data cloud (DBpedia, Wikidata, GeoNames, UniProt...).</p>
+  <div class="callout tip"><span class="callout-title">💡 IRI vs URL</span>An IRI is an <em>identifier</em>. It looks like a URL and, in Linked Data, often resolves to a page about the thing, but its job is to name it uniquely. IRIs also allow non-ASCII characters (the "I" stands for Internationalized).</div>
+
+  <h2>Turtle in 5 minutes</h2>
+  <p>Writing full IRIs is painful, so we use <dfn>Turtle</dfn> (<code>.ttl</code>). Its shortcuts:</p>
+<pre><code><span style="color:var(--faint)"># 1. Prefixes shorten IRIs</span>
+@prefix ex:   &lt;http://example.org/&gt; .
+@prefix foaf: &lt;http://xmlns.com/foaf/0.1/&gt; .
+
+<span style="color:var(--faint)"># 2. 'a' is shorthand for rdf:type</span>
+ex:ada a foaf:Person .
+
+<span style="color:var(--faint)"># 3. ';' repeats the subject, ',' repeats subject + predicate</span>
+ex:ada foaf:name "Ada Lovelace"@en ;
+       ex:birthYear 1815 ;
+       foaf:knows ex:babbage, ex:faraday .
+
+<span style="color:var(--faint)"># 4. [ ] creates an anonymous blank node</span>
+ex:ada ex:address [ ex:city "London" ; ex:country "UK" ] .</code></pre>
+  <p>Every statement ends with a <b>period</b>. Forgetting it is the #1 Turtle bug (you are about to find out).</p>
+
+  <div class="lab">
+    <div class="lab-head"><span class="tag">LAB 1</span><h3>Turtle studio: write RDF, see the graph</h3></div>
+    <div class="lab-body">
+      <p class="lab-note">Edit the Turtle on the left. The graph re-renders as you type. Common prefixes (<code>rdf rdfs owl xsd foaf schema ex wd wdt</code>) are pre-declared for convenience, but declaring them yourself is good practice.</p>
+      <div class="btn-row">
+        <button class="chip" data-ex="ada">👩‍💻 Ada Lovelace</button>
+        <button class="chip" data-ex="schema">🛒 schema.org product</button>
+        <button class="chip" data-ex="wikidata">📚 Wikidata style</button>
+        <button class="chip" data-ex="me">🙋 Template: about me</button>
+      </div>
+      <div class="lab-split">
+        <div>
+          <textarea id="ttl" rows="18" spellcheck="false"></textarea>
+          <div class="output" id="ttlStatus" style="min-height:auto;margin-top:.5rem"></div>
+        </div>
+        <div>
+          <div id="ttlGraph" class="graph-box" style="height:400px"></div>
+        </div>
+      </div>
+      <div data-tabs style="margin-top:1rem">
+        <div class="tabs"><button class="active" data-tab="nt">N-Triples</button><button data-tab="jsonld">JSON-LD (expanded)</button></div>
+        <div data-pane="nt"><div class="output" id="ntOut"></div></div>
+        <div data-pane="jsonld" hidden><div class="output" id="jsonOut"></div></div>
+      </div>
+      <div class="challenge" data-ch="rdf-me" data-xp="25"><span class="ico">🏆</span><p><b>Describe yourself:</b> use the template and write a valid document with at least 8 triples, including a <code>foaf:knows</code> and a blank node.</p></div>
+    </div>
+  </div>
+
+  <h2>Same graph, different syntaxes</h2>
+  <p>RDF is a data <em>model</em>; Turtle is just one way to write it down. Look at the tabs under the lab: the exact same triples as <dfn>N-Triples</dfn> (one fully expanded triple per line, great for bulk loading and diffing) and <dfn>JSON-LD</dfn> (JSON that web developers already understand; it powers schema.org markup that search engines read). Others you will meet: RDF/XML (legacy), TriG and N-Quads (add a fourth element: the <em>named graph</em>).</p>
+  <div class="callout ai"><span class="callout-title">🤖 LLMs + RDF</span>LLMs are surprisingly good at producing Turtle and JSON-LD, which makes RDF a handy target format for LLM-based extraction. Always validate the output with a parser (like the one in this lab) and a shape checker like <dfn>SHACL</dfn> (Module 5): models happily invent prefixes and forget periods.</div>
+
+  <h2>Debug challenge: fix the broken Turtle</h2>
+  <div class="lab">
+    <div class="lab-head"><span class="tag">LAB 2</span><h3>Bug hunt 🐛</h3></div>
+    <div class="lab-body">
+      <p class="lab-note">This snippet has <b>3 bugs</b>. The parser tells you the line of the first error. Fix them all until it parses into exactly <b>7 triples</b>.</p>
+      <textarea id="bug" rows="9" spellcheck="false">@prefix ex: &lt;http://example.org/&gt;
+@prefix foaf: &lt;http://xmlns.com/foaf/0.1/&gt; .
+
+ex:turing a foaf:Person ;
+    foaf:name "Alan Turing" ;
+    ex:field ex:ComputerScience ex:Cryptography ;
+    ex:workedAt ex:Bletchley_Park
+ex:Bletchley_Park ex:locatedIn ex:England .
+ex:turing ex:born 1912 .</textarea>
+      <div class="output" id="bugOut"></div>
+      <div class="challenge" data-ch="rdf-bug" data-xp="25"><span class="ico">🏆</span><p><b>Squash all three bugs</b> so the document yields exactly 7 triples. Hint: periods, commas, prefixes.</p></div>
+    </div>
+  </div>
+
+  <h2>Vocabularies: don't reinvent the wheel</h2>
+  <p>Reusing well-known vocabularies makes your data instantly understandable to others (and to tools).</p>
+  <div class="table-wrap"><table>
+    <tr><th>Prefix</th><th>Vocabulary</th><th>Use it for</th></tr>
+    <tr><td><code>rdf:</code> <code>rdfs:</code></td><td>RDF & RDF Schema</td><td>type, label, comment, subClassOf, domain, range</td></tr>
+    <tr><td><code>owl:</code></td><td>Web Ontology Language</td><td>sameAs, inverseOf, TransitiveProperty, Class</td></tr>
+    <tr><td><code>xsd:</code></td><td>XML Schema datatypes</td><td>integer, decimal, date, dateTime, boolean</td></tr>
+    <tr><td><code>foaf:</code></td><td>Friend of a Friend</td><td>people, names, knows, homepage</td></tr>
+    <tr><td><code>schema:</code></td><td><dfn>schema.org</dfn></td><td>products, events, organizations, articles (SEO!)</td></tr>
+    <tr><td><code>skos:</code></td><td>Simple Knowledge Organization System</td><td>taxonomies, thesauri: broader, narrower, prefLabel</td></tr>
+    <tr><td><code>dcterms:</code></td><td>Dublin Core</td><td>documents: creator, title, date, license</td></tr>
+    <tr><td><code>prov:</code></td><td>PROV-O</td><td>provenance: wasDerivedFrom, wasGeneratedBy (vital for LLM-extracted facts)</td></tr>
+  </table></div>
+  <div class="callout"><span class="callout-title">🧩 Statements about statements</span>How do you say "this triple was extracted by GPT with 0.82 confidence"? Classic RDF uses <em>reification</em> (clunky) or named graphs. The newer <dfn>RDF-star</dfn> (part of RDF 1.2) lets you quote a triple directly: <code>&lt;&lt; ex:ada ex:wrote ex:NoteG &gt;&gt; ex:confidence 0.82 .</code></div>
+
+  <h2>Quiz: check your knowledge</h2>
+  <div id="quiz"></div>
+</article>
+</div>
+<script src="../assets/js/glossary.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/graphview.js"></script>
+<script src="../assets/js/rdf.js"></script>
+<script src="../assets/js/demos/rdf.js"></script>
+</body>
+</html>

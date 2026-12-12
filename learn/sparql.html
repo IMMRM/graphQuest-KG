@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4. SPARQL Playground · Graph Quest</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-root="../" data-module="sparql">
+<div class="module-layout">
+<aside class="toc"></aside>
+<article>
+  <header class="module-hero">
+    <div class="kicker"></div>
+    <h1>🔍 SPARQL Playground: interrogate the graph</h1>
+    <p class="lede">SPARQL is to RDF what SQL is to tables. You draw the <em>shape</em> of the answer with triple patterns and the engine finds every place in the graph that fits. This page has a real (mini) SPARQL engine running in your browser. Break it, fix it, master it.</p>
+    <ul class="objectives">
+      <li>Write SELECT queries with triple patterns and joins</li>
+      <li>Use FILTER, OPTIONAL, UNION, ORDER BY and LIMIT</li>
+      <li>Aggregate with COUNT and GROUP BY</li>
+      <li>Walk hierarchies with property paths (<code>+</code>, <code>*</code>, <code>/</code>)</li>
+    </ul>
+  </header>
+
+  <h2>Anatomy of a query</h2>
+  <div class="analogy"><div class="emoji">🧩</div><div><p><b>A SPARQL query is a jigsaw piece.</b> You cut out a shape (the pattern, with some holes labelled <code>?x</code>) and slide it over the whole graph. Every position where it fits perfectly becomes one row of results, with the holes filled in.</p></div></div>
+<pre><code>PREFIX ex: &lt;http://example.org/ai#&gt;          <span style="color:var(--faint)"># 1. shorthand for IRIs</span>
+
+SELECT ?model ?year                          <span style="color:var(--faint)"># 2. which variables to return</span>
+WHERE {                                      <span style="color:var(--faint)"># 3. the graph pattern</span>
+  ?model ex:releasedBy ex:OpenAI ;           <span style="color:var(--faint)">#    triple pattern 1</span>
+         ex:releaseYear ?year .              <span style="color:var(--faint)">#    triple pattern 2 (same subject)</span>
+  FILTER(?year >= 2020)                      <span style="color:var(--faint)"># 4. keep only some solutions</span>
+}
+ORDER BY DESC(?year)                         <span style="color:var(--faint)"># 5. solution modifiers</span>
+LIMIT 10</code></pre>
+  <p>The set of <dfn data-term="triple pattern">triple patterns</dfn> inside <code>WHERE</code> is called a <dfn>basic graph pattern</dfn>. A variable used in two patterns must take the <em>same</em> value in both, which is how SPARQL does joins without ever writing the word JOIN.</p>
+
+  <h2>The playground</h2>
+  <p>The dataset is a small knowledge graph about AI labs, models, people and awards (open the <b>Dataset</b> tab to read it). Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or <b>Run</b>. The graph below the results shows exactly which triples your query matched.</p>
+  <div class="lab">
+    <div class="lab-head"><span class="tag">LAB</span><h3>SPARQL engine (SELECT · ASK · FILTER · OPTIONAL · UNION · BIND · GROUP BY · paths)</h3></div>
+    <div class="lab-body">
+      <div class="chips" id="sqExamples"></div>
+      <div data-tabs>
+        <div class="tabs"><button class="active" data-tab="q">Query</button><button data-tab="d">Dataset (Turtle)</button></div>
+        <div data-pane="q">
+          <div class="lab-split">
+            <div>
+              <textarea id="sq" rows="14" spellcheck="false"></textarea>
+              <div class="btn-row"><button class="btn primary small" id="sqRun">▶ Run query</button><span class="kbd-hint">Ctrl+Enter</span><span class="muted" id="sqTime" style="font-size:.85rem"></span></div>
+            </div>
+            <div><div class="output" id="sqOut" style="height:330px;max-height:330px">Results will appear here.</div></div>
+          </div>
+        </div>
+        <div data-pane="d" hidden><pre id="sqData" style="max-height:420px"></pre></div>
+      </div>
+      <div id="sqGraph" class="graph-box" style="height:360px;margin-top:.8rem"></div>
+      <h4>🎯 Challenges</h4>
+      <div class="challenge" data-ch="sq-1" data-xp="20"><span class="ico">🏆</span><p><b>Easy:</b> list every model released by OpenAI (<code>ex:OpenAI</code>).</p></div>
+      <div class="challenge" data-ch="sq-2" data-xp="25"><span class="ico">🏆</span><p><b>Filter:</b> return each model released in 2020 or later together with its release year (two columns: model, year).</p></div>
+      <div class="challenge" data-ch="sq-3" data-xp="30"><span class="ico">🏆</span><p><b>Two hops:</b> find the people (IRI or name) who co-founded an organization that released a model of type <code>ex:LanguageModel</code>.</p></div>
+      <div class="challenge" data-ch="sq-4" data-xp="30"><span class="ico">🏆</span><p><b>Aggregate:</b> count how many models each organization released (columns: org, count).</p></div>
+      <p class="lab-note">Challenges are checked automatically every time you run a query: the values must match, column names don't matter.</p>
+    </div>
+  </div>
+
+  <h2>The power tools</h2>
+  <div class="grid grid-2">
+    <div class="card"><h3 class="mt0"><dfn>FILTER</dfn></h3><p class="muted">Keep solutions that pass a test: comparisons, <code>regex(?name, "^G", "i")</code>, <code>contains()</code>, <code>lang(?l) = "en"</code>, <code>bound(?x)</code>, <code>?x IN (...)</code>.</p></div>
+    <div class="card"><h3 class="mt0"><dfn>OPTIONAL</dfn></h3><p class="muted">A left join: "give me their award <em>if they have one</em>". Without it, people without awards disappear from the results.</p></div>
+    <div class="card"><h3 class="mt0">UNION</h3><p class="muted"><code>{ A } UNION { B }</code> returns solutions from either pattern, like OR across shapes.</p></div>
+    <div class="card"><h3 class="mt0">Aggregates</h3><p class="muted"><code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>GROUP_CONCAT</code> with <code>GROUP BY</code> and <code>HAVING</code>, exactly like SQL.</p></div>
+    <div class="card"><h3 class="mt0">Property paths</h3><p class="muted"><code>ex:advisorOf+</code> = one or more hops; <code>rdfs:subClassOf*</code> = zero or more; <code>ex:a/ex:b</code> = sequence; <code>^ex:p</code> = inverse.</p></div>
+    <div class="card"><h3 class="mt0">ASK, CONSTRUCT, DESCRIBE</h3><p class="muted"><code>ASK</code> returns true/false (supported here). <code>CONSTRUCT</code> builds a new graph and <code>DESCRIBE</code> returns everything about a resource (real engines only).</p></div>
+  </div>
+
+  <h2>SPARQL in the real world</h2>
+  <p>Public <dfn data-term="endpoint">SPARQL endpoints</dfn> let you query huge knowledge graphs for free. Try this one at <a href="https://query.wikidata.org/" target="_blank" rel="noopener">query.wikidata.org</a>; it lists Turing Award winners with their birth year:</p>
+<pre><code>SELECT ?personLabel ?born WHERE {
+  ?person wdt:P166 wd:Q185667 ;      # award received: Turing Award
+          wdt:P569 ?birth .          # date of birth
+  BIND(YEAR(?birth) AS ?born)
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+}
+ORDER BY ?born</code></pre>
+  <div class="callout ai"><span class="callout-title">🤖 Text2SPARQL</span>A popular GraphRAG pattern is to let an LLM translate a user question into SPARQL (<dfn>text2cypher</dfn> / Text2SPARQL), run it, and have the LLM phrase the answer. It works best when you give the model the schema (classes, predicates, a few example queries) in the prompt, and when you validate the generated query before running it, just like this playground parses yours.</div>
+  <div class="callout warn"><span class="callout-title">⚠️ Open world gotcha</span>No results does not mean "false". RDF follows the <dfn>open world assumption</dfn>: if the graph doesn't say Ada won an award, it may simply not know. Design questions (and LLM answers!) accordingly.</div>
+
+  <h2>Quiz: check your knowledge</h2>
+  <div id="quiz"></div>
+</article>
+</div>
+<script src="../assets/js/glossary.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/graphview.js"></script>
+<script src="../assets/js/rdf.js"></script>
+<script src="../assets/js/demos/sparql.js"></script>
+</body>
+</html>

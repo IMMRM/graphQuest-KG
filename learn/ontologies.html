@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5. Ontologies, RDFS & OWL · Graph Quest</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-root="../" data-module="ontologies">
+<div class="module-layout">
+<aside class="toc"></aside>
+<article>
+  <header class="module-hero">
+    <div class="kicker"></div>
+    <h1>🏛️ Ontologies, RDFS & OWL: teaching graphs to think</h1>
+    <p class="lede">Data says <em>what is</em>. An ontology says <em>what it means</em>. Add a few rules and a reasoner will derive facts nobody wrote down. Then use SHACL to make sure the data is actually valid.</p>
+    <ul class="objectives">
+      <li>Model classes, properties, domains and ranges</li>
+      <li>Run RDFS and OWL inference and explain each derived fact</li>
+      <li>Understand the open world assumption</li>
+      <li>Validate data with SHACL shapes</li>
+    </ul>
+  </header>
+
+  <h2>What is an ontology?</h2>
+  <div class="analogy"><div class="emoji">📖</div><div><p><b>An ontology is the dictionary + grammar of your domain.</b> The dictionary lists the kinds of things (<em>classes</em>: Person, Dog, Company) and relationships (<em>properties</em>: owns, worksFor). The grammar says how they fit together: "every Dog is a Mammal", "only a Person can own something", "if A is B's parent then B is A's child".</p></div></div>
+  <p>Formally, an <dfn>ontology</dfn> is an explicit specification of a conceptualization. In practice it gives you three things: a shared vocabulary for humans and machines, constraints that catch nonsense, and rules that let a <dfn>reasoner</dfn> derive new knowledge (<dfn>inference</dfn>).</p>
+  <div class="grid grid-3">
+    <div class="card"><h3 class="mt0">🌳 <dfn>Taxonomy</dfn></h3><p class="muted">Just the is-a tree: <code>Dog ⊑ Mammal ⊑ Animal</code>. Often modelled with SKOS or rdfs:subClassOf.</p></div>
+    <div class="card"><h3 class="mt0">📐 <dfn>RDFS</dfn></h3><p class="muted">Lightweight schema: <code>subClassOf</code>, <code>subPropertyOf</code>, <code>domain</code>, <code>range</code>, <code>label</code>. Simple, fast inference.</p></div>
+    <div class="card"><h3 class="mt0">🦉 <dfn>OWL</dfn></h3><p class="muted">Description-logic power: inverse, transitive, symmetric and functional properties, <code>equivalentClass</code>, <code>disjointWith</code>, cardinality, <code>sameAs</code>.</p></div>
+  </div>
+
+  <h2>The rules a reasoner uses</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Rule</th><th>If the graph has…</th><th>…then infer</th></tr>
+    <tr><td>subClassOf transitivity <span class="pill">rdfs11</span></td><td><code>A ⊑ B</code>, <code>B ⊑ C</code></td><td><code>A ⊑ C</code></td></tr>
+    <tr><td>Type inheritance <span class="pill">rdfs9</span></td><td><code>x a A</code>, <code>A ⊑ B</code></td><td><code>x a B</code></td></tr>
+    <tr><td>Domain <span class="pill">rdfs2</span></td><td><code>p rdfs:domain D</code>, <code>x p y</code></td><td><code>x a D</code></td></tr>
+    <tr><td>Range <span class="pill">rdfs3</span></td><td><code>p rdfs:range R</code>, <code>x p y</code></td><td><code>y a R</code></td></tr>
+    <tr><td>subPropertyOf <span class="pill">rdfs7</span></td><td><code>p ⊑ q</code>, <code>x p y</code></td><td><code>x q y</code></td></tr>
+    <tr><td>Inverse <span class="pill">owl</span></td><td><code>p owl:inverseOf q</code>, <code>x p y</code></td><td><code>y q x</code></td></tr>
+    <tr><td>Transitive <span class="pill">owl</span></td><td><code>p a owl:TransitiveProperty</code>, <code>x p y</code>, <code>y p z</code></td><td><code>x p z</code></td></tr>
+    <tr><td>Symmetric <span class="pill">owl</span></td><td><code>p a owl:SymmetricProperty</code>, <code>x p y</code></td><td><code>y p x</code></td></tr>
+  </table></div>
+  <div class="callout warn"><span class="callout-title">⚠️ Domain & range are not validation!</span>Beginners expect <code>ex:owns rdfs:domain ex:Person</code> to <em>reject</em> "Rex owns a ball". It doesn't. The reasoner instead concludes that Rex is a Person! Inference adds facts; to reject bad data you need validation (SHACL, below).</div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="tag">LAB 1</span><h3>Pocket reasoner 🧙</h3></div>
+    <div class="lab-body">
+      <p class="lab-note">The ontology and data are on the left (editable Turtle). Toggle rules, press <b>Run reasoner</b>, and watch inferred triples appear as <span style="color:var(--accent-3)">dashed amber edges</span>. Click any inferred triple in the list to see <em>why</em> it was derived.</p>
+      <div class="btn-row" id="rules"></div>
+      <div class="lab-split">
+        <div>
+          <textarea id="onto" rows="18" spellcheck="false"></textarea>
+          <div class="btn-row"><button class="btn primary small" id="reason">🧙 Run reasoner</button><button class="btn small" id="unreason">↺ Show asserted only</button><label><input type="checkbox" id="hideSchema"> hide schema edges</label></div>
+        </div>
+        <div><div id="ontoGraph" class="graph-box" style="height:420px"></div></div>
+      </div>
+      <div class="output" id="inferred" style="max-height:220px;margin-top:.6rem">Press Run reasoner.</div>
+      <div class="challenge" data-ch="on-reason" data-xp="15"><span class="ico">🏆</span><p><b>Abracadabra:</b> run the reasoner with all rules on.</p></div>
+      <div class="challenge" data-ch="on-surprise" data-xp="25"><span class="ico">🏆</span><p><b>The domain trap:</b> add the triple <code>ex:rex ex:owns ex:ball .</code> and run the reasoner. What does it now believe about Rex? (Find the surprising inference to complete this.)</p></div>
+    </div>
+  </div>
+
+  <h2>Open world vs. closed world</h2>
+  <div class="vs">
+    <div class="card"><h3 class="mt0">🌐 Open world (OWL, RDF)</h3><p class="muted">What isn't stated is <em>unknown</em>. "Does Ana have a child?" No data → maybe. Great for integrating incomplete web-scale data.</p></div>
+    <div class="card"><h3 class="mt0">🔒 Closed world (SQL, SHACL)</h3><p class="muted">What isn't stated is <em>false</em>. "Every Person must have a name" → missing name = error. Great for data quality pipelines.</p></div>
+  </div>
+  <p>The <dfn>open world assumption</dfn> is why OWL can't "catch" a missing property: it simply assumes the value exists somewhere. Real KG projects use both: OWL/RDFS for meaning and inference, SHACL for closed-world validation.</p>
+
+  <h2>Validating data with SHACL</h2>
+  <p><dfn>SHACL</dfn> (Shapes Constraint Language) describes what valid data looks like using <em>shapes</em>. A shape targets nodes (e.g. every <code>ex:Person</code>) and lists property constraints: <code>sh:minCount</code>, <code>sh:maxCount</code>, <code>sh:datatype</code>, <code>sh:class</code>, <code>sh:pattern</code>... A validator produces a report of violations.</p>
+  <div class="lab">
+    <div class="lab-head"><span class="tag">LAB 2</span><h3>SHACL validator</h3></div>
+    <div class="lab-body">
+      <p class="lab-note">Both sides are real Turtle. The validator supports <code>sh:targetClass</code>, <code>sh:path</code>, <code>sh:minCount</code>, <code>sh:maxCount</code>, <code>sh:datatype</code>, <code>sh:class</code>, <code>sh:pattern</code>, <code>sh:minInclusive</code> and <code>sh:maxInclusive</code>. Fix the <b>data</b> until it conforms.</p>
+      <div class="lab-split">
+        <div><label>Shapes</label><textarea id="shapes" rows="16" spellcheck="false"></textarea></div>
+        <div><label>Data</label><textarea id="shData" rows="16" spellcheck="false"></textarea></div>
+      </div>
+      <div class="output" id="shReport" style="margin-top:.6rem"></div>
+      <div class="challenge" data-ch="on-shacl" data-xp="30"><span class="ico">🏆</span><p><b>Conform!</b> Fix all violations in the data (without deleting the people or loosening the shapes).</p></div>
+    </div>
+  </div>
+  <div class="callout ai"><span class="callout-title">🤖 Ontologies in the LLM era</span>When an LLM extracts triples from text (Module 8), the ontology is the <em>schema you put in the prompt</em> ("only use these classes and relations") and SHACL is the <em>gatekeeper</em> that rejects hallucinated types, missing fields or wrong datatypes before they pollute your graph. LLMs are also increasingly used to <em>draft</em> ontologies that human experts then refine.</div>
+
+  <h2>Ontology design tips</h2>
+  <ul>
+    <li><b>Start from competency questions:</b> list the questions the KG must answer ("Which drugs target proteins involved in inflammation?") and model only what they need.</li>
+    <li><b>Reuse before you invent:</b> schema.org, FOAF, SKOS, PROV-O, Dublin Core, domain ontologies (SNOMED CT, Gene Ontology, FIBO for finance).</li>
+    <li><b>Classes are nouns, properties are verbs;</b> avoid encoding values as classes (<code>RedCar</code> → <code>Car</code> with <code>color "red"</code>).</li>
+    <li><b>Keep it as simple as possible.</b> Every OWL construct costs reasoning time; profiles like OWL 2 EL, QL and RL trade expressivity for speed.</li>
+    <li><b>Tools:</b> Protégé (the classic ontology editor), reasoners like HermiT, ELK, Pellet and RDFox, and validators like pySHACL or TopBraid.</li>
+  </ul>
+
+  <h2>Quiz: check your knowledge</h2>
+  <div id="quiz"></div>
+</article>
+</div>
+<script src="../assets/js/glossary.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/graphview.js"></script>
+<script src="../assets/js/rdf.js"></script>
+<script src="../assets/js/demos/ontologies.js"></script>
+</body>
+</html>

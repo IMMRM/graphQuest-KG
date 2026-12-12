@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cheat Sheet · Graph Quest</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-root="./" data-page="cheatsheet">
+<main class="container">
+  <h1>🧾 The Graph Engineer's Cheat Sheet</h1>
+  <p class="muted">Everything from the course on one page. Hover a code block to copy it. Print it (Ctrl/Cmd + P) for your desk.</p>
+
+  <h2>🔗 Turtle (RDF)</h2>
+  <div class="grid grid-2">
+<pre><code>@prefix ex:   &lt;http://example.org/&gt; .
+@prefix foaf: &lt;http://xmlns.com/foaf/0.1/&gt; .
+@prefix xsd:  &lt;http://www.w3.org/2001/XMLSchema#&gt; .
+
+ex:ada a foaf:Person ;                 # a = rdf:type
+    foaf:name "Ada Lovelace"@en ;      # ; same subject
+    ex:born "1815-12-10"^^xsd:date ;
+    foaf:knows ex:babbage, ex:faraday ; # , same predicate
+    ex:address [ ex:city "London" ] .  # blank node</code></pre>
+    <div class="card"><b>Terms</b><ul class="muted"><li><code>&lt;http://…&gt;</code> IRI · <code>ex:ada</code> prefixed name</li><li><code>"txt"@en</code> language-tagged literal</li><li><code>"5"^^xsd:integer</code> or just <code>5</code> typed literal</li><li><code>_:b1</code> or <code>[ … ]</code> blank node</li><li>Every statement ends with <code>.</code></li></ul><b>Other syntaxes:</b> <span class="muted">N-Triples, JSON-LD, TriG/N-Quads (named graphs), RDF/XML</span></div>
+  </div>
+
+  <h2>🔍 SPARQL</h2>
+  <div class="grid grid-2">
+<pre><code>PREFIX ex: &lt;http://example.org/&gt;
+SELECT DISTINCT ?name (COUNT(?m) AS ?n)
+WHERE {
+  ?p a ex:Person ; ex:name ?name .
+  OPTIONAL { ?p ex:made ?m }
+  FILTER(regex(?name, "^A", "i"))
+}
+GROUP BY ?name
+HAVING (COUNT(?m) > 1)
+ORDER BY DESC(?n)
+LIMIT 10</code></pre>
+<pre><code># property paths
+?x rdfs:subClassOf* ex:Animal     # 0+ hops
+?a ex:knows+ ?b                   # 1+ hops
+?a ex:knows/ex:name ?n            # sequence
+?b ^ex:parentOf ?a                # inverse
+
+# other forms
+ASK { ex:a ex:knows ex:b }
+CONSTRUCT { ?b ex:knownBy ?a } WHERE { ?a ex:knows ?b }
+DESCRIBE ex:ada
+INSERT DATA { ex:a ex:knows ex:c }
+{ ?x ex:p ?y } UNION { ?x ex:q ?y }
+BIND(YEAR(?d) AS ?year)</code></pre>
+  </div>
+
+  <h2>⚡ Cypher for LPGs (openCypher / GQL-style)</h2>
+  <div class="grid grid-2">
+<pre><code>// read
+MATCH (p:Person {name: 'Ana'})-[:WORKS_AT]->(c:Company)
+WHERE c.founded > 2015 AND NOT (p)-[:MANAGES]->()
+RETURN p.name, c.name AS company
+ORDER BY company LIMIT 10;
+
+// variable length & aggregation
+MATCH (a:Person {name:'Ana'})-[:KNOWS*1..3]-(f)
+RETURN f.name, count(*) AS paths, collect(DISTINCT f.city)
+
+// shortest path
+MATCH p = shortestPath((a {name:'Gus'})-[:KNOWS*]-(b {name:'Fay'}))
+RETURN length(p)</code></pre>
+<pre><code>// write
+CREATE (n:Person {name: 'You'})
+MERGE (c:Company {name: 'Graphly'})        // create if missing
+MERGE (n)-[:WORKS_AT {since: 2026}]->(c)
+SET n.role = 'Graph Engineer'
+DETACH DELETE n                          // remove node + rels
+
+// schema
+CREATE INDEX person_name FOR (p:Person) ON (p.name);
+CREATE CONSTRAINT FOR (c:Company) REQUIRE c.name IS UNIQUE;
+EXPLAIN / PROFILE MATCH ...              // query plans</code></pre>
+  </div>
+
+  <h2>🏛️ RDFS / OWL & SHACL</h2>
+  <div class="grid grid-2">
+<pre><code>ex:Dog rdfs:subClassOf ex:Mammal .
+ex:owns rdfs:domain ex:Person ; rdfs:range ex:Pet .
+ex:hasMother rdfs:subPropertyOf ex:hasParent .
+ex:hasParent owl:inverseOf ex:hasChild .
+ex:ancestorOf a owl:TransitiveProperty .
+ex:marriedTo a owl:SymmetricProperty .
+ex:Cat owl:disjointWith ex:Dog .
+ex:ssn a owl:FunctionalProperty .
+ex:acme_1 owl:sameAs ex:acme_2 .</code></pre>
+<pre><code>ex:PersonShape a sh:NodeShape ;
+  sh:targetClass ex:Person ;
+  sh:property [
+    sh:path ex:name ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:string ] ;
+  sh:property [
+    sh:path ex:worksFor ;
+    sh:class ex:Organization ] .</code></pre>
+  </div>
+  <div class="callout warn">Domain/range <b>infer</b> types, they don't validate. OWL is open-world; SHACL is closed-world validation.</div>
+
+  <h2>🧮 Algorithms at a glance</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Need</th><th>Algorithm</th><th>Complexity / notes</th></tr>
+    <tr><td>Fewest hops</td><td>BFS</td><td>O(V + E)</td></tr>
+    <tr><td>Cheapest weighted path</td><td>Dijkstra / A*</td><td>O((V + E) log V), non-negative weights</td></tr>
+    <tr><td>Influence</td><td>PageRank (d ≈ 0.85), eigenvector</td><td>Iterative; Personalized PR for retrieval</td></tr>
+    <tr><td>Brokers / bridges</td><td>Betweenness (Brandes)</td><td>O(V·E); sample for big graphs</td></tr>
+    <tr><td>Groups</td><td>Louvain, Leiden, label propagation</td><td>Maximize modularity Q</td></tr>
+    <tr><td>Duplicate clusters</td><td>Connected components</td><td>Union-find, near linear</td></tr>
+    <tr><td>Missing links</td><td>Adamic-Adar, TransE / ComplEx / RotatE</td><td>Evaluate with MRR, Hits@k</td></tr>
+  </table></div>
+
+  <h2>🤖 LLM + KG patterns</h2>
+  <div class="grid grid-2">
+<pre><code>EXTRACTION PROMPT (schema-guided)
+Entity types: Person, Organization, Product, Place
+Relations:  FOUNDED(Person→Org), WORKS_AT(Person→Org),
+            ACQUIRED(Org→Org), DEVELOPED(Org→Product)
+Rules: only these relations · resolve pronouns ·
+       full names · quote evidence · no outside knowledge
+Output JSON: {"triples":[{"subject":{"name","type"},
+  "relation","object":{"name","type"},
+  "evidence","confidence"}]}</code></pre>
+    <div class="card"><b>Retrieval routing</b><ul class="muted">
+      <li><b>Lookup / definition</b> → vector or hybrid search</li>
+      <li><b>Multi-hop relational</b> → entity linking + graph traversal / Text2Cypher</li>
+      <li><b>Count, filter, compare</b> → Text2Cypher / Text2SPARQL</li>
+      <li><b>"Main themes?"</b> → community summaries (global search)</li>
+      <li><b>Personal context</b> → temporal graph memory</li></ul>
+      <b>Always:</b> <span class="muted">provenance on facts · validate generated queries · evaluate vs a baseline</span></div>
+  </div>
+
+  <h2>🪞 Entity resolution & 📊 evaluation</h2>
+<pre><code>normalize → block → compare (Jaro-Winkler, Jaccard, embeddings, graph context) → classify → cluster → merge (owl:sameAs / RESOLVED_TO)
+precision = TP/(TP+FP)   recall = TP/(TP+FN)   F1 = 2PR/(P+R)
+RAG metrics: context precision/recall · faithfulness · answer correctness · latency · cost</code></pre>
+</main>
+<script src="assets/js/glossary.js"></script>
+<script src="assets/js/core.js"></script>
+</body>
+</html>

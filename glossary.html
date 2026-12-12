@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary · Graph Quest</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-root="./" data-page="glossary">
+<main class="container">
+  <h1>📖 Glossary</h1>
+  <p class="muted">Every technical term used in the course, in plain words. These also pop up when you hover a dotted term in any module.</p>
+  <input type="text" class="gloss-search" id="q" placeholder="🔍 Search terms, e.g. triple, SHACL, PageRank, GraphRAG…" aria-label="Search glossary">
+  <div class="chips" id="letters"></div>
+  <div id="list"></div>
+</main>
+<script src="assets/js/glossary.js"></script>
+<script src="assets/js/core.js"></script>
+<script>
+(function () {
+  const G = window.GLOSSARY;
+  const mods = Object.fromEntries(KGA.MODULES.map((m) => [m.id, m]));
+  const items = Object.entries(G).map(([k, v]) => Object.assign({ k }, v)).sort((a, b) => a.t.localeCompare(b.t, "en", { sensitivity: "base" }));
+  const list = document.getElementById("list"), q = document.getElementById("q");
+  function render() {
+    const s = q.value.toLowerCase().trim();
+    const f = items.filter((i) => !s || i.t.toLowerCase().includes(s) || i.d.toLowerCase().includes(s));
+    list.innerHTML = f.map((i) => { const m = mods[i.m]; return `<div class="gloss-item" id="${i.k.replace(/[^a-z0-9]+/g, "-")}"><h3>${i.t}</h3><p>${i.d}</p>${m ? `<a class="see" href="learn/${m.id}.html">${m.emoji} Learn it in Module ${m.n}: ${m.title} →</a>` : ""}</div>`; }).join("") || "<p class='muted'>No terms match.</p>";
+  }
+  const letters = [...new Set(items.map((i) => i.t[0].toUpperCase()))];
+  document.getElementById("letters").innerHTML = letters.map((l) => `<button class="chip" data-l="${l}">${l}</button>`).join("");
+  document.getElementById("letters").addEventListener("click", (e) => { const l = e.target.dataset.l; if (!l) return; q.value = ""; render(); const el = [...list.querySelectorAll("h3")].find((h) => h.textContent.toUpperCase().startsWith(l)); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); });
+  q.addEventListener("input", render);
+  render();
+})();
+</script>
+</body>
+</html>

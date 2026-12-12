@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2. Knowledge Graphs 101 · Graph Quest</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body data-root="../" data-module="kg-101">
+<div class="module-layout">
+<aside class="toc"></aside>
+<article>
+  <header class="module-hero">
+    <div class="kicker"></div>
+    <h1>🧠 Knowledge Graphs 101: facts as Lego bricks</h1>
+    <p class="lede">A knowledge graph turns "stuff we know" into tiny, uniform facts called triples. Snap enough of them together and a machine can answer questions, explain itself and connect dots no single document mentions.</p>
+    <ul class="objectives">
+      <li>Write facts as subject–predicate–object triples</li>
+      <li>Tell entities, relations, literals and types apart</li>
+      <li>Compare KGs with relational tables and vector stores</li>
+      <li>Ask a graph questions with pattern matching</li>
+    </ul>
+  </header>
+
+  <h2>The triple: one fact, three parts</h2>
+  <div class="analogy"><div class="emoji">🧱</div><div><p><b>Triples are Lego bricks.</b> Every brick has the same shape: <code>(subject, predicate, object)</code>. Because they all fit together, you can keep snapping on new facts from new sources without redesigning anything. That is the superpower of knowledge graphs: <em>schema flexibility</em>.</p></div></div>
+  <p>A <dfn>knowledge graph</dfn> is a directed, labeled graph whose nodes are <dfn data-term="entity">entities</dfn> and whose edges are typed relationships. Each edge plus its two endpoints is a <dfn>triple</dfn>:</p>
+<pre><code>(Ada_Lovelace,  bornIn,      London)        ← entity → entity
+(Ada_Lovelace,  wrote,       Note_G)
+(Note_G,        about,       Analytical_Engine)
+(Ada_Lovelace,  birthYear,   1815)          ← entity → literal
+(Ada_Lovelace,  type,        Person)        ← entity → class</code></pre>
+  <ul>
+    <li>The <dfn>subject</dfn> is what the fact is about.</li>
+    <li>The <dfn>predicate</dfn> is the relationship (also called property or relation type).</li>
+    <li>The <dfn>object</dfn> is either another entity or a <dfn>literal</dfn> value such as a number, string or date.</li>
+    <li>A special predicate, <code>type</code> (<code>rdf:type</code> in RDF), connects an entity to its <b>class</b>. Classes and the allowed relations form the <dfn>schema</dfn>, or <em>ontology</em>.</li>
+  </ul>
+  <div class="callout tip"><span class="callout-title">💡 Naming tip</span>Entities are nouns (<code>Ada_Lovelace</code>), predicates are verbs or verb phrases in camelCase (<code>bornIn</code>, <code>worksFor</code>), classes are singular CapitalCase (<code>Person</code>, not <code>people</code>).</div>
+
+  <div class="lab">
+    <div class="lab-head"><span class="tag">LAB 1</span><h3>Triple forge: build a knowledge graph</h3></div>
+    <div class="lab-body">
+      <p class="lab-note">Type a triple and press <b>Add</b>, or load a starter pack. Numbers and quoted text become <em>literals</em> (rectangles); everything else becomes an entity (circle).</p>
+      <div class="btn-row">
+        <input type="text" id="tfS" placeholder="subject e.g. Alan_Turing" style="flex:1;min-width:120px">
+        <input type="text" id="tfP" placeholder="predicate e.g. bornIn" style="flex:1;min-width:110px">
+        <input type="text" id="tfO" placeholder="object e.g. London" style="flex:1;min-width:120px">
+        <button class="btn primary small" id="tfAdd">＋ Add</button>
+      </div>
+      <div class="btn-row">
+        <span class="muted" style="font-size:.85rem">Starter packs:</span>
+        <button class="chip" data-pack="ai">🤖 AI history</button>
+        <button class="chip" data-pack="movies">🎬 Movies</button>
+        <button class="chip" data-pack="bio">🧬 Biomedical</button>
+        <button class="chip" id="tfClear">🧹 Clear</button>
+      </div>
+      <div class="lab-split">
+        <div id="tfGraph" class="graph-box tall"></div>
+        <div>
+          <div class="stat-row" id="tfStats"></div>
+          <div class="output" id="tfList" style="height:400px;max-height:400px"></div>
+        </div>
+      </div>
+      <div class="challenge" data-ch="kg-forge" data-xp="20"><span class="ico">🏆</span><p><b>Forge 5 facts of your own:</b> add at least five triples by typing them in.</p></div>
+    </div>
+  </div>
+
+  <h2>Why not just use a table?</h2>
+  <p>Here is the same knowledge three ways. Notice what happens when you need a new kind of fact.</p>
+  <div class="grid grid-3">
+    <div class="card"><h3 class="mt0">🗄️ Relational table</h3><p class="muted">Fixed columns. A new attribute means <code>ALTER TABLE</code>. Many-to-many relations need join tables, and 5-hop questions mean 5 self-joins that get slow and unreadable.</p></div>
+    <div class="card"><h3 class="mt0">🧭 Vector store</h3><p class="muted">Chunks of text as embeddings. Great for "find similar passages", but facts are fuzzy: there is no explicit edge you can follow, count or correct.</p></div>
+    <div class="card"><h3 class="mt0">🕸️ Knowledge graph</h3><p class="muted">Add any new predicate any time. Relationships are first-class and traversal is natural. Facts can carry <dfn>provenance</dfn> so you know where they came from.</p></div>
+  </div>
+  <div class="callout ai"><span class="callout-title">🤖 The AI angle</span>LLMs are great at language but bad at guaranteed facts, counting, and keeping knowledge up to date. KGs are great at exactly those things but bad at language. The modern stack uses both: LLMs <em>build</em> and <em>query</em> graphs (Modules 8 & 11), and graphs <em>ground</em> LLM answers.</div>
+
+  <h2>Asking the graph: pattern matching</h2>
+  <p>Querying a KG means writing a triple with <b>blanks</b> (variables) and asking the graph to fill them in. <code>(?who, bornIn, London)</code> returns every entity born in London. Chain two patterns with a shared variable and you get a <em>join</em>, which is how <dfn>multi-hop</dfn> questions work:</p>
+<pre><code>(?person, wonAward, Turing_Award)
+(?person, worksAt,  ?org)          ← ?person links the two patterns</code></pre>
+  <div class="lab">
+    <div class="lab-head"><span class="tag">LAB 2</span><h3>Fill in the blanks</h3></div>
+    <div class="lab-body">
+      <p class="lab-note">Uses the graph from Lab 1 (load <b>🤖 AI history</b> for best results). Leave a box as <code>?x</code> to make it a variable. Add a second pattern to do a join.</p>
+      <div class="btn-row"><span class="muted">Pattern 1</span>
+        <input type="text" id="q1s" value="?person" style="width:140px"><input type="text" id="q1p" value="wonAward" style="width:130px"><input type="text" id="q1o" value="Turing_Award" style="width:150px"></div>
+      <div class="btn-row"><span class="muted">Pattern 2</span>
+        <input type="text" id="q2s" value="?person" style="width:140px"><input type="text" id="q2p" value="worksAt" style="width:130px"><input type="text" id="q2o" value="?org" style="width:150px">
+        <label><input type="checkbox" id="q2on" checked> use</label>
+        <button class="btn small primary" id="qRun">▶ Match</button></div>
+      <div class="output" id="qOut">Results appear here.</div>
+      <div class="challenge" data-ch="kg-join" data-xp="20"><span class="ico">🏆</span><p><b>Two hops:</b> run a two-pattern query that returns at least one result.</p></div>
+    </div>
+  </div>
+
+  <h2>Famous knowledge graphs</h2>
+  <div class="table-wrap"><table>
+    <tr><th>KG</th><th>What it is</th><th>Scale (approx.)</th></tr>
+    <tr><td><dfn>Wikidata</dfn></td><td>Free, collaborative KG behind Wikipedia infoboxes; SPARQL endpoint at query.wikidata.org</td><td>100M+ items, billions of triples</td></tr>
+    <tr><td>DBpedia</td><td>Structured data extracted from Wikipedia; a hub of the Linked Open Data cloud</td><td>Millions of entities</td></tr>
+    <tr><td>Google Knowledge Graph</td><td>Powers search info panels and assistant answers</td><td>Billions of facts</td></tr>
+    <tr><td>YAGO</td><td>Wikidata + schema.org with a clean, logically consistent ontology</td><td>Tens of millions of entities</td></tr>
+    <tr><td>UMLS, Hetionet, PrimeKG</td><td>Biomedical KGs linking genes, diseases, drugs, side effects</td><td>Millions of relations</td></tr>
+    <tr><td>Enterprise KGs</td><td>Customers, products, suppliers, documents inside companies</td><td>Varies</td></tr>
+  </table></div>
+  <div class="callout fun"><span class="callout-title">🎉 Fun fact</span>Google's 2012 blog post that launched its Knowledge Graph was titled "things, not strings". That phrase is still the best one-line summary of what a KG does.</div>
+
+  <h2>Quiz: check your knowledge</h2>
+  <div id="quiz"></div>
+</article>
+</div>
+<script src="../assets/js/glossary.js"></script>
+<script src="../assets/js/core.js"></script>
+<script src="../assets/js/graphview.js"></script>
+<script src="../assets/js/demos/kg-101.js"></script>
+</body>
+</html>
