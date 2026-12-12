@@ -16,49 +16,113 @@
     <h1>🔗 RDF & Linked Data: a web of facts</h1>
     <p class="lede">RDF is the W3C standard that gives every thing on the planet a global name, so facts from any source can be merged into one graph. Learn to read and write Turtle, the friendliest RDF syntax, and see your triples come alive.</p>
     <ul class="objectives">
-      <li>Explain IRIs, literals and blank nodes</li>
-      <li>Write Turtle with prefixes, <code>;</code>, <code>,</code> and <code>a</code></li>
+      <li>Explain the 3 kinds of value: IRIs, literals and blank nodes</li>
+      <li>Write Turtle step by step: prefixes, <code>.</code> <code>;</code> <code>,</code> <code>a</code> and <code>[ ]</code></li>
       <li>Convert between Turtle, N-Triples and JSON-LD</li>
       <li>Reuse vocabularies like FOAF, schema.org and Wikidata</li>
     </ul>
   </header>
 
   <h2>The problem RDF solves</h2>
-  <div class="analogy"><div class="emoji">🌍</div><div><p><b>Imagine two hospitals merging databases.</b> One calls a patient <code>id=42</code>, the other <code>PAT-0042</code>. Both have a column called <code>name</code> but one means "patient name" and the other "doctor name". Chaos. RDF fixes this by naming everything, both things <em>and</em> relationships, with a globally unique web address.</p></div></div>
-  <p><dfn>RDF</dfn> (Resource Description Framework) is the data model: everything is a <dfn>triple</dfn>. The trick is <em>what goes in each position</em>:</p>
+  <div class="analogy"><div class="emoji">🌍</div><div><p><b>Imagine two hospitals merging databases.</b> One calls a patient <code>id=42</code>, the other <code>PAT-0042</code>. Both have a column called <code>name</code>, but one means "patient name" and the other means "doctor name". Chaos. RDF fixes this by giving everything, both things <em>and</em> relationships, a unique web address as its name.</p></div></div>
+  <p><dfn>RDF</dfn> (Resource Description Framework) is a W3C standard for writing facts. Every fact is a <dfn>triple</dfn>: a tiny sentence with three parts, just like in Module 2.</p>
+  <div class="triple-sentence"><span class="ts s">Ada</span><span class="ts p">knows</span><span class="ts o">Babbage</span></div>
+  <p class="center muted">subject → predicate → object</p>
+
+  <h2>Three kinds of values</h2>
+  <p>Each part of a triple can be one of only three kinds of thing. That's all there is to learn here.</p>
+  <div class="kinds">
+    <div class="kind"><div class="kind-ico">🏷️</div><h3><dfn>IRI</dfn>: a global name</h3><p>A web-address-style name for a <b>thing</b> or a <b>relationship</b>. Nobody else in the world uses the same one by accident.</p><code>&lt;http://example.org/ada&gt;</code></div>
+    <div class="kind"><div class="kind-ico">🔤</div><h3><dfn>Literal</dfn>: a plain value</h3><p>Text, a number or a date. It describes something but isn't a thing itself, so it can only be the <b>object</b>.</p><code>"Ada Lovelace"</code> &nbsp; <code>1815</code></div>
+    <div class="kind"><div class="kind-ico">👻</div><h3><dfn>Blank node</dfn>: a nameless thing</h3><p>Something that exists but doesn't need its own global name, like "Ada's address".</p><code>[ ... ]</code></div>
+  </div>
+  <div class="callout tip"><span class="callout-title">💡 Why relationships get IRIs too</span>If two datasets both use <code>http://xmlns.com/foaf/0.1/name</code>, they mean exactly the same "name". That is what makes <dfn>Linked Data</dfn> work: datasets point at each other's IRIs and merge cleanly. (An IRI looks like a URL, but its job is to <em>name</em> something, not necessarily to open a web page.)</div>
+
+  <h2>Turtle, one step at a time</h2>
+  <p><dfn>Turtle</dfn> (<code>.ttl</code> files) is the easiest way to write RDF by hand. We'll build it up in 7 small steps. Each step adds one new idea. Press <b>▶ Try it</b> to load that step into the studio below and see the graph.</p>
+
+  <div class="ttl-step"><div class="step-num">1</div><div class="step-body">
+    <h3>A triple is a sentence ending in a period</h3>
+<pre><code>&lt;http://example.org/ada&gt; &lt;http://example.org/knows&gt; &lt;http://example.org/babbage&gt; .</code></pre>
+    <p class="plain">🗣️ "Ada knows Babbage." Full IRIs go inside <code>&lt; &gt;</code>. The <b>period</b> at the end means "this sentence is finished". It works, but it's long and ugly...</p>
+    <button class="chip" data-step="1">▶ Try it</button>
+  </div></div>
+
+  <div class="ttl-step"><div class="step-num">2</div><div class="step-body">
+    <h3>Prefixes: a nickname for the long part</h3>
+<pre><code>@prefix ex: &lt;http://example.org/&gt; .
+
+ex:ada ex:knows ex:babbage .</code></pre>
+    <p class="plain">🗣️ Same fact, much shorter. <code>@prefix ex:</code> says "whenever I write <code>ex:</code>, I mean <code>http://example.org/</code>". So <code>ex:ada</code> is short for <code>&lt;http://example.org/ada&gt;</code>. Notice the prefix line ends with a period too.</p>
+    <button class="chip" data-step="2">▶ Try it</button>
+  </div></div>
+
+  <div class="ttl-step"><div class="step-num">3</div><div class="step-body">
+    <h3>Literals: text in quotes, numbers as they are</h3>
+<pre><code>@prefix ex: &lt;http://example.org/&gt; .
+
+ex:ada ex:name "Ada Lovelace" .
+ex:ada ex:born 1815 .</code></pre>
+    <p class="plain">🗣️ "Ada's name is 'Ada Lovelace'. Ada was born in 1815." In the graph, literals show up as boxes instead of circles, because they're values, not things.</p>
+    <button class="chip" data-step="3">▶ Try it</button>
+  </div></div>
+
+  <div class="ttl-step"><div class="step-num">4</div><div class="step-body">
+    <h3>The word <code>a</code> means "is a"</h3>
+<pre><code>@prefix ex: &lt;http://example.org/&gt; .
+
+ex:ada a ex:Person .</code></pre>
+    <p class="plain">🗣️ "Ada is a Person." <code>a</code> is a shortcut for <code>rdf:type</code>, the standard way to say what <em>kind</em> of thing something is. Class names usually start with a capital letter.</p>
+    <button class="chip" data-step="4">▶ Try it</button>
+  </div></div>
+
+  <div class="ttl-step"><div class="step-num">5</div><div class="step-body">
+    <h3>Semicolon <code>;</code> means "same subject, keep going"</h3>
+<pre><code>@prefix ex: &lt;http://example.org/&gt; .
+
+ex:ada a ex:Person ;
+       ex:name "Ada Lovelace" ;
+       ex:born 1815 .</code></pre>
+    <p class="plain">🗣️ Three facts about Ada without typing <code>ex:ada</code> three times. Use <code>;</code> between facts and a <b>period only at the very end</b>.</p>
+    <button class="chip" data-step="5">▶ Try it</button>
+  </div></div>
+
+  <div class="ttl-step"><div class="step-num">6</div><div class="step-body">
+    <h3>Comma <code>,</code> means "same subject and same predicate"</h3>
+<pre><code>@prefix ex: &lt;http://example.org/&gt; .
+
+ex:ada ex:knows ex:babbage , ex:faraday .</code></pre>
+    <p class="plain">🗣️ "Ada knows Babbage, and Ada knows Faraday." That's 2 triples in one line, just like a list in English.</p>
+    <button class="chip" data-step="6">▶ Try it</button>
+  </div></div>
+
+  <div class="ttl-step"><div class="step-num">7</div><div class="step-body">
+    <h3>Square brackets <code>[ ]</code> make a blank node</h3>
+<pre><code>@prefix ex: &lt;http://example.org/&gt; .
+
+ex:ada ex:address [ ex:city "London" ] .</code></pre>
+    <p class="plain">🗣️ "Ada has an address, and that address's city is London." The address gets no name of its own. It's a <b>blank node</b>.</p>
+    <button class="chip" data-step="7">▶ Try it</button>
+  </div></div>
+
+  <h3>Cheat sheet: the 5 symbols</h3>
   <div class="table-wrap"><table>
-    <tr><th>Term</th><th>Looks like</th><th>Allowed as</th></tr>
-    <tr><td><b><dfn>IRI</dfn></b></td><td><code>&lt;http://www.wikidata.org/entity/Q7259&gt;</code> (Ada Lovelace)</td><td>subject, predicate, object</td></tr>
-    <tr><td><b><dfn>Literal</dfn></b></td><td><code>"Ada"@en</code>, <code>"1815-12-10"^^xsd:date</code>, <code>36</code></td><td>object only</td></tr>
-    <tr><td><b><dfn>Blank node</dfn></b></td><td><code>_:addr1</code> or <code>[ ex:city "London" ]</code></td><td>subject, object</td></tr>
+    <tr><th>Symbol</th><th>Means</th><th>Think of it as</th></tr>
+    <tr><td><code>.</code></td><td>End of statement</td><td>Full stop at the end of a sentence</td></tr>
+    <tr><td><code>;</code></td><td>Same subject, new predicate</td><td>"...and she also..."</td></tr>
+    <tr><td><code>,</code></td><td>Same subject and predicate, new object</td><td>"...and also..." in a list</td></tr>
+    <tr><td><code>a</code></td><td><code>rdf:type</code></td><td>"is a"</td></tr>
+    <tr><td><code>[ ]</code></td><td>Blank node</td><td>"something that..."</td></tr>
   </table></div>
-  <p>Because predicates are IRIs too, <code>http://xmlns.com/foaf/0.1/name</code> means the same thing in every dataset that uses it. That is what makes <dfn>Linked Data</dfn> work: datasets link to each other's IRIs, forming the Linked Open Data cloud (DBpedia, Wikidata, GeoNames, UniProt...).</p>
-  <div class="callout tip"><span class="callout-title">💡 IRI vs URL</span>An IRI is an <em>identifier</em>. It looks like a URL and, in Linked Data, often resolves to a page about the thing, but its job is to name it uniquely. IRIs also allow non-ASCII characters (the "I" stands for Internationalized).</div>
-
-  <h2>Turtle in 5 minutes</h2>
-  <p>Writing full IRIs is painful, so we use <dfn>Turtle</dfn> (<code>.ttl</code>). Its shortcuts:</p>
-<pre><code><span style="color:var(--faint)"># 1. Prefixes shorten IRIs</span>
-@prefix ex:   &lt;http://example.org/&gt; .
-@prefix foaf: &lt;http://xmlns.com/foaf/0.1/&gt; .
-
-<span style="color:var(--faint)"># 2. 'a' is shorthand for rdf:type</span>
-ex:ada a foaf:Person .
-
-<span style="color:var(--faint)"># 3. ';' repeats the subject, ',' repeats subject + predicate</span>
-ex:ada foaf:name "Ada Lovelace"@en ;
-       ex:birthYear 1815 ;
-       foaf:knows ex:babbage, ex:faraday .
-
-<span style="color:var(--faint)"># 4. [ ] creates an anonymous blank node</span>
-ex:ada ex:address [ ex:city "London" ; ex:country "UK" ] .</code></pre>
-  <p>Every statement ends with a <b>period</b>. Forgetting it is the #1 Turtle bug (you are about to find out).</p>
+  <div class="callout"><span class="callout-title">🎓 Extra labels you'll see later (optional)</span>Literals can carry a language tag, like <code>"Ada"@en</code>, or a datatype, like <code>"1815-12-10"^^xsd:date</code>. Read <code>^^</code> as "of type". You don't need these to get started.</div>
+  <p>Forgetting a period is the #1 Turtle bug. You're about to find out why. 🙂</p>
 
   <div class="lab">
     <div class="lab-head"><span class="tag">LAB 1</span><h3>Turtle studio: write RDF, see the graph</h3></div>
     <div class="lab-body">
-      <p class="lab-note">Edit the Turtle on the left. The graph re-renders as you type. Common prefixes (<code>rdf rdfs owl xsd foaf schema ex wd wdt</code>) are pre-declared for convenience, but declaring them yourself is good practice.</p>
+      <p class="lab-note">Type on the left and the graph redraws as you go. Start with the steps above, then try the bigger examples. Common prefixes (<code>rdf rdfs owl xsd foaf schema ex wd wdt</code>) work even if you don't declare them, but declaring them is good practice.</p>
       <div class="btn-row">
-        <button class="chip" data-ex="ada">👩‍💻 Ada Lovelace</button>
+        <button class="chip" data-ex="ada">👩‍💻 Everything together: Ada</button>
         <button class="chip" data-ex="schema">🛒 schema.org product</button>
         <button class="chip" data-ex="wikidata">📚 Wikidata style</button>
         <button class="chip" data-ex="me">🙋 Template: about me</button>
@@ -82,14 +146,14 @@ ex:ada ex:address [ ex:city "London" ; ex:country "UK" ] .</code></pre>
   </div>
 
   <h2>Same graph, different syntaxes</h2>
-  <p>RDF is a data <em>model</em>; Turtle is just one way to write it down. Look at the tabs under the lab: the exact same triples as <dfn>N-Triples</dfn> (one fully expanded triple per line, great for bulk loading and diffing) and <dfn>JSON-LD</dfn> (JSON that web developers already understand; it powers schema.org markup that search engines read). Others you will meet: RDF/XML (legacy), TriG and N-Quads (add a fourth element: the <em>named graph</em>).</p>
+  <p>RDF is the set of facts; Turtle is just one way to write them down. Look at the tabs under the lab: the exact same triples as <dfn>N-Triples</dfn> (one fully expanded triple per line, great for bulk loading and diffing) and <dfn>JSON-LD</dfn> (JSON that web developers already understand; it powers schema.org markup that search engines read). Others you will meet: RDF/XML (legacy), TriG and N-Quads (add a fourth element: the <em>named graph</em>).</p>
   <div class="callout ai"><span class="callout-title">🤖 LLMs + RDF</span>LLMs are surprisingly good at producing Turtle and JSON-LD, which makes RDF a handy target format for LLM-based extraction. Always validate the output with a parser (like the one in this lab) and a shape checker like <dfn>SHACL</dfn> (Module 5): models happily invent prefixes and forget periods.</div>
 
   <h2>Debug challenge: fix the broken Turtle</h2>
   <div class="lab">
     <div class="lab-head"><span class="tag">LAB 2</span><h3>Bug hunt 🐛</h3></div>
     <div class="lab-body">
-      <p class="lab-note">This snippet has <b>3 bugs</b>. The parser tells you the line of the first error. Fix them all until it parses into exactly <b>7 triples</b>.</p>
+      <p class="lab-note">This snippet has <b>3 bugs</b>. The parser tells you the line of the first error. Fix them all until it parses into exactly <b>7 triples</b>. Stuck? Check each line against the cheat sheet: does every statement end with a period, and is every list separated by commas?</p>
       <textarea id="bug" rows="9" spellcheck="false">@prefix ex: &lt;http://example.org/&gt;
 @prefix foaf: &lt;http://xmlns.com/foaf/0.1/&gt; .
 

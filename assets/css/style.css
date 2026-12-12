@@ -386,3 +386,21 @@ pre:hover .copy-btn, .copy-btn:focus { opacity: 1; }
   .lab-body { padding: .8rem; }
 }
 .dev-credit { display: inline-block; margin-top: .5rem; }
+
+/* Module 3 step-by-step Turtle */
+.triple-sentence { display: flex; justify-content: center; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 .2rem; }
+.triple-sentence .ts { padding: .45rem .9rem; border-radius: 999px; font-weight: 600; border: 1px solid var(--border); }
+.triple-sentence .s { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+.triple-sentence .p { background: color-mix(in srgb, var(--accent-2) 18%, var(--panel)); }
+.triple-sentence .o { background: color-mix(in srgb, var(--accent) 10%, var(--panel-2)); }
+.center { text-align: center; }
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .8rem; margin: 1rem 0; }
+.kind { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
+.kind h3 { font-size: 1rem; margin: .3rem 0 .4rem; }
+.kind p { font-size: .9rem; color: var(--muted); margin: 0 0 .6rem; }
+.kind-ico { font-size: 1.6rem; }
+.ttl-step { display: grid; grid-template-columns: 38px 1fr; gap: .9rem; margin: 1.1rem 0; }
+.step-num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--accent); color: #fff; }
+.step-body h3 { margin: .25rem 0 .5rem; font-size: 1.05rem; }
+.step-body pre { margin: .4rem 0; }
+.step-body .plain { margin: .5rem 0; }

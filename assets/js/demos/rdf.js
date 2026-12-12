@@ -57,6 +57,16 @@ ex:me a foaf:Person ;
 # add more triples below: hobbies, skills, projects...
 `,
   };
+  const P = "@prefix ex: <http://example.org/> .\n\n";
+  const STEPS = {
+    1: "<http://example.org/ada> <http://example.org/knows> <http://example.org/babbage> .",
+    2: P + "ex:ada ex:knows ex:babbage .",
+    3: P + 'ex:ada ex:name "Ada Lovelace" .\nex:ada ex:born 1815 .',
+    4: P + "ex:ada a ex:Person .",
+    5: P + 'ex:ada a ex:Person ;\n       ex:name "Ada Lovelace" ;\n       ex:born 1815 .',
+    6: P + "ex:ada ex:knows ex:babbage , ex:faraday .",
+    7: P + 'ex:ada ex:address [ ex:city "London" ] .',
+  };
   const ta = document.getElementById("ttl");
   const status = document.getElementById("ttlStatus");
   const gv = new GraphView("#ttlGraph", { linkDistance: 100, nodeRadius: 13 });
@@ -98,7 +108,11 @@ ex:me a foaf:Person ;
   ta.addEventListener("input", () => { clearTimeout(t); t = setTimeout(update, 250); });
   ta.addEventListener("keydown", (e) => { if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertText", false, "    "); } });
   document.querySelectorAll("[data-ex]").forEach((b) => b.addEventListener("click", () => { ta.value = EX[b.dataset.ex]; if (b.dataset.ex === "me") usedTemplate = true; update(); }));
-  ta.value = EX.ada; update();
+  document.querySelectorAll("[data-step]").forEach((b) => b.addEventListener("click", () => {
+    ta.value = STEPS[b.dataset.step]; update();
+    ta.closest(".lab").scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+  ta.value = STEPS[5]; update();
 
   // Bug hunt
   const bug = document.getElementById("bug"), bugOut = document.getElementById("bugOut");
