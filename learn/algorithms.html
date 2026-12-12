@@ -16,23 +16,98 @@
     <h1>🧮 Graph Algorithms: finding the signal in the web</h1>
     <p class="lede">Queries answer questions you already know how to ask. Graph algorithms reveal what you didn't know to ask: who is influential, who bridges groups, which clusters exist and what the cheapest route is. They also power GraphRAG's community summaries and GNN features.</p>
     <ul class="objectives">
-      <li>Run weighted shortest paths with Dijkstra</li>
-      <li>Compare degree, betweenness and PageRank centrality</li>
-      <li>Detect communities and explain modularity</li>
+      <li>Watch BFS, DFS and Dijkstra find their way, step by step</li>
+      <li>See why degree, betweenness and PageRank pick different "most important" nodes</li>
+      <li>Watch communities form on their own, and explain modularity</li>
       <li>Know which algorithm answers which business question</li>
     </ul>
   </header>
 
-  <h2>Three families of algorithms</h2>
+  <h2>Three big questions</h2>
+  <p>Queries answer questions you already know how to ask. Graph algorithms find things you didn't know to look for. Almost every algorithm answers one of three questions:</p>
   <div class="grid grid-3">
-    <div class="card"><h3 class="mt0">🛤️ Pathfinding</h3><p class="muted">How do I get from A to B? BFS, <dfn>Dijkstra</dfn>, A*, all-pairs, minimum spanning tree. <em>Logistics, routing, multi-hop reasoning.</em></p></div>
-    <div class="card"><h3 class="mt0">⭐ <dfn>Centrality</dfn></h3><p class="muted">Who matters most? Degree, <dfn>betweenness</dfn>, closeness, eigenvector, <dfn>PageRank</dfn>. <em>Influencers, critical infrastructure, key entities.</em></p></div>
-    <div class="card"><h3 class="mt0">🫧 <dfn>Community detection</dfn></h3><p class="muted">Which groups exist? Label propagation, Louvain, <dfn>Leiden</dfn>, connected components. <em>Customer segments, fraud rings, topic clusters.</em></p></div>
+    <div class="card"><h3 class="mt0">🛤️ How do I get there?</h3><p class="muted"><b>Pathfinding</b>: BFS, DFS, <dfn>Dijkstra</dfn>. <em>Routes, deliveries, "how is X connected to Y?"</em></p></div>
+    <div class="card"><h3 class="mt0">⭐ Who matters most?</h3><p class="muted"><b><dfn>Centrality</dfn></b>: degree, <dfn>betweenness</dfn>, <dfn>PageRank</dfn>. <em>Influencers, weak points, key entities.</em></p></div>
+    <div class="card"><h3 class="mt0">🫧 Which groups exist?</h3><p class="muted"><b><dfn>Community detection</dfn></b>: label propagation, Louvain, <dfn>Leiden</dfn>. <em>Friend circles, fraud rings, topics.</em></p></div>
   </div>
+  <div class="callout tip"><span class="callout-title">🎬 How to use the animations</span>Each algorithm below runs on the same small graph: two friend groups joined through <b>E</b>. Press <b>▶ Play</b> to watch, or use <b>Next ▶</b> and <b>◀ Back</b> to go one step at a time. The caption under the graph explains each step in plain English.</div>
 
-  <h2>The algorithm lab</h2>
+  <h2>🛤️ Pathfinding: how do I get there?</h2>
+
+  <h3>Breadth-first search (BFS): ripples in a pond</h3>
+  <div class="analogy"><div class="emoji">🌊</div><div><p>Drop a stone at <b>A</b>. The ripple reaches A's neighbours first, then <em>their</em> neighbours, one ring at a time. That's BFS: explore everything 1 hop away, then 2 hops, then 3.</p></div></div>
+  <div id="stBFS"></div>
+  <div class="terms"><b>📖 The real terms</b><dl>
+    <dt>Queue (FIFO)</dt><dd>The waiting line. First in, first out. This is what makes BFS go layer by layer.</dd>
+    <dt>Frontier</dt><dd>The nodes found but not yet explored (orange).</dd>
+    <dt>Hops</dt><dd>How many edges you cross. BFS always finds the <b>fewest-hops</b> path.</dd>
+  </dl></div>
+  <div class="challenge" data-ch="al-bfs" data-xp="10"><span class="ico">🏆</span><p><b>Watch the ripple:</b> play BFS all the way to the end.</p></div>
+
+  <h3>Depth-first search (DFS): exploring a maze</h3>
+  <div class="analogy"><div class="emoji">🧭</div><div><p>You're in a maze with a piece of chalk. Keep walking down one corridor as far as you can. At a dead end, follow your chalk marks back to the last junction and try the next corridor. That's DFS.</p></div></div>
+  <div id="stDFS"></div>
+  <div class="terms"><b>📖 The real terms</b><dl>
+    <dt>Stack (LIFO)</dt><dd>A pile: last in, first out. It remembers the trail back.</dd>
+    <dt>Backtracking</dt><dd>Stepping back to the previous node when you hit a dead end.</dd>
+    <dt>Used for</dt><dd>Finding cycles, checking whether things are connected, and topological sorting (ordering tasks with dependencies).</dd>
+  </dl></div>
+
+  <h3>Dijkstra's algorithm: the cheapest route</h3>
+  <div class="analogy"><div class="emoji">🚚</div><div><p>Fewest roads isn't always cheapest. Some roads have big tolls. Dijkstra is like a careful delivery driver who always settles the <b>cheapest place it can reach next</b>, and keeps updating "best price so far" for everywhere else.</p></div></div>
+  <div id="stDijkstra"></div>
+  <div class="terms"><b>📖 The real terms</b><dl>
+    <dt>Edge weight</dt><dd>The cost on each edge (distance, time, money).</dd>
+    <dt>Tentative distance</dt><dd>The best cost found <em>so far</em> (orange). It can still improve.</dd>
+    <dt>Relaxation</dt><dd>Checking "is it cheaper to go through this node?" and updating the cost if so.</dd>
+    <dt>Priority queue</dt><dd>The structure that always hands back the cheapest unfinished node.</dd>
+    <dt>Rule</dt><dd>Weights must be <b>non-negative</b>. A* is Dijkstra plus a hint about which direction the goal is in.</dd>
+  </dl></div>
+  <div class="challenge" data-ch="al-dij" data-xp="10"><span class="ico">🏆</span><p><b>Cheap beats short:</b> play Dijkstra to the end and see why the 6-hop route wins.</p></div>
+
+  <h2>⭐ Centrality: who matters most?</h2>
+
+  <h3>Degree centrality: count the friends</h3>
+  <div class="analogy"><div class="emoji">🎉</div><div><p>At a party, who knows the most people? Just count their handshakes. Simple, but it misses the bigger picture.</p></div></div>
+  <div id="stDegree"></div>
+
+  <h3>Betweenness centrality: the bridge person</h3>
+  <div class="analogy"><div class="emoji">🌉</div><div><p>Two villages are joined by one bridge, and one person lives on it. Every message between the villages passes through them. They might not have the most friends, but they're the most <b>important for keeping things connected</b>.</p></div></div>
+  <div id="stBetween"></div>
+  <div class="terms"><b>📖 The real terms</b><dl>
+    <dt>Betweenness</dt><dd>How many shortest paths between other pairs pass through a node (split when there are ties).</dd>
+    <dt>Broker / bridge</dt><dd>A high-betweenness node. Remove it and the network falls apart, so it's a weak point in infrastructure and a key go-between in fraud rings.</dd>
+    <dt>Brandes' algorithm</dt><dd>The fast way to compute it for every node at once.</dd>
+  </dl></div>
+
+  <h3>PageRank: votes from important friends count more</h3>
+  <div class="analogy"><div class="emoji">🗳️</div><div><p>Each link is a <b>vote</b>. But votes aren't equal: a vote from a popular page is worth more than one from an unknown page. Google started with this idea in 1998.</p></div></div>
+  <div id="stPR"></div>
+  <div class="terms"><b>📖 The real terms</b><dl>
+    <dt>Random surfer</dt><dd>Imagine someone clicking links forever. A page's PageRank is the share of time they spend on it.</dd>
+    <dt>Damping factor d</dt><dd>Usually 0.85: an 85% chance of following a link, and a 15% chance to <b>teleport</b> to a random page.</dd>
+    <dt>Convergence</dt><dd>Repeat the rounds until the scores stop changing.</dd>
+    <dt>Formula</dt><dd><code>PR(v) = (1 − d)/N + d · Σ PR(u) / outdeg(u)</code>, summing over every page u that links to v.</dd>
+    <dt>Personalized PageRank</dt><dd>Teleport only to "seed" nodes, such as the entities in a user's question. GraphRAG systems like HippoRAG use it to find the facts most related to a question.</dd>
+  </dl></div>
+  <div class="challenge" data-ch="al-prs" data-xp="10"><span class="ico">🏆</span><p><b>Follow the votes:</b> play PageRank until it converges.</p></div>
+
+  <h2>🫧 Community detection: which groups exist?</h2>
+
+  <h3>Label propagation: copy your friends</h3>
+  <div class="analogy"><div class="emoji">👕</div><div><p>Everyone at school starts with their own T-shirt colour. Each day, you switch to whatever colour <b>most of your friends</b> wear. Soon each friend group wears one colour, and nobody planned it.</p></div></div>
+  <div id="stLP"></div>
+  <div class="terms"><b>📖 The real terms</b><dl>
+    <dt>Label</dt><dd>The community ID each node carries (the colour).</dd>
+    <dt>Modularity (Q)</dt><dd>A score for how much denser the groups are inside than you'd expect by chance. Above about 0.3 usually means real structure.</dd>
+    <dt>Louvain and Leiden</dt><dd>Smarter methods that merge nodes step by step to get the highest modularity. <b>Leiden</b> guarantees well-connected groups. Microsoft's GraphRAG uses it to build community summaries.</dd>
+  </dl></div>
+  <div class="challenge" data-ch="al-lp" data-xp="10"><span class="ico">🏆</span><p><b>Spot the circles:</b> play label propagation until the communities appear.</p></div>
+
+  <h2>Put it all together</h2>
+  <p>Now try the same algorithms on a bigger network of 15 people with three friend groups. Everything you just watched happens here in one click.</p>
   <div class="lab">
-    <div class="lab-head"><span class="tag">LAB</span><h3>Social network analyzer</h3></div>
+    <div class="lab-head"><span class="tag">LAB</span><h3>Social network analyzer: try everything on a bigger graph</h3></div>
     <div class="lab-body">
       <p class="lab-note">A small network of collaborators. Edge numbers are <em>costs</em> (e.g. hours to get an intro). Pick an algorithm. Node size and color show the result; the ranking table explains it.</p>
       <div class="btn-row">
@@ -58,18 +133,7 @@
     </div>
   </div>
 
-  <h2>How they work (intuitively)</h2>
-  <h3>🛤️ Dijkstra's shortest path</h3>
-  <p>Keep a priority queue of "cheapest known cost to reach each node". Repeatedly pop the cheapest node, finalize it, and relax its edges (if going through it makes a neighbour cheaper, update it). Works for non-negative weights; A* adds a heuristic to aim toward the goal.</p>
-  <h3>🌉 Betweenness centrality</h3>
-  <p>For every pair of nodes, find all shortest paths and give one point (split between ties) to every node in the middle. Brokers that connect otherwise separate groups score highest. Brandes' algorithm computes it in O(V·E). Remove a high-betweenness node and the network fragments: that is why it matters for infrastructure and for spotting key intermediaries in fraud.</p>
-  <h3>⭐ PageRank</h3>
-  <p>Google's original idea: a random surfer follows links; with probability <code>1 − d</code> they teleport to a random page. A node's rank is the long-run fraction of time spent there:</p>
-<pre><code>PR(v) = (1 − d) / N  +  d · Σ  PR(u) / outdeg(u)
-                          u → v</code></pre>
-  <p>Iterate until values stop changing. Being linked by important nodes beats being linked by many unimportant ones. Personalized PageRank (teleport only to seed nodes) is a top-tier retrieval trick in GraphRAG systems like HippoRAG: seed with entities from the question, and the rank spreads to related facts.</p>
-  <h3>🫧 Community detection & <dfn>modularity</dfn></h3>
-  <p>Modularity Q measures how many edges fall inside communities compared with a random graph with the same degrees (Q ranges up to 1; above ~0.3 is usually meaningful structure). <b>Label propagation</b> (used in the lab) starts every node with its own label and repeatedly adopts the most common label among neighbours. <b>Louvain</b> and <b>Leiden</b> greedily merge nodes to maximize modularity; Leiden guarantees well-connected communities and is what Microsoft's GraphRAG uses to build hierarchical community summaries.</p>
+
   <div class="callout ai"><span class="callout-title">🤖 Algorithms in AI pipelines</span>
     <ul style="margin:.3rem 0 0">
       <li><b>GraphRAG:</b> Leiden communities → LLM summaries per community → "global search" over themes (Module 11).</li>
@@ -99,6 +163,8 @@
 <script src="../assets/js/glossary.js"></script>
 <script src="../assets/js/core.js"></script>
 <script src="../assets/js/graphview.js"></script>
+<script src="../assets/js/stepper.js"></script>
+<script src="../assets/js/demos/algo-steps.js"></script>
 <script src="../assets/js/demos/algorithms.js"></script>
 </body>
 </html>
